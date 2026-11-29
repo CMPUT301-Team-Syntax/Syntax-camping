@@ -1,7 +1,6 @@
 package com.example.syntax_camping.UserScreens
 
 import android.content.Context
-import com.example.syntax_camping.ui.components.PromptCsvDownload
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,12 +24,14 @@ import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.dataClasses.Lottery
 import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.dataClasses.lotteryRepository
+import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
+import com.example.syntax_camping.ui.components.PromptCsvDownload
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import com.example.syntax_camping.screens.CalenderVeiw
 
+private const val ONE_HOUR_MS = 3_600_000L
 private val bookingFormat = DateTimeFormatter.ofPattern("dd/MM/yy")
 private val typedFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -47,6 +48,8 @@ fun BookCampsiteScreen(
     userViewModel: UserViewModel
 ) {
     val context = LocalContext.current
+    val confirmationErrorText = stringResource(R.string.reservation_confirmation_error)
+
     var campsite by remember { mutableStateOf<Campsite?>(null) }
     var lottery by remember { mutableStateOf<Lottery?>(null) }
     var myStatus by remember { mutableStateOf<String?>(null) }
@@ -88,6 +91,7 @@ fun BookCampsiteScreen(
 
     val c = campsite
     val lot = lottery
+
     val offered = remember(lot, c) {
         val fromLottery = lot?.lotteryDates
             ?.mapNotNull { runCatching { LocalDate.parse(it, bookingFormat) }.getOrNull() }
@@ -97,6 +101,7 @@ fun BookCampsiteScreen(
             ?.mapNotNull { runCatching { LocalDate.parse(it.dateString, bookingFormat) }.getOrNull() }
             ?.toSet() ?: emptySet()
     }
+
     // spots left per date, from the campsite's own dates (maxOcc - currentOcc)
     val spots = remember(c) {
         c?.dateManager?.allDates?.mapNotNull { d ->
@@ -119,9 +124,12 @@ fun BookCampsiteScreen(
     else maxOf(1, minOf(c.maxOcc, rangeDays.minOf { spotsLeft(it) }))
     val shownGuests = guests.coerceIn(1, maxGuests)
 
-    val windowOpen = lot != null && myStatus == "pending" &&
+    val effectiveBookingEnd = lot?.endTimeBooking?.plus(ONE_HOUR_MS) ?: 0L
+    val windowOpen = lot != null &&
+            myStatus == "pending" &&
             winnerAccepted(context, lot.lotteryId, userViewModel.deviceId) &&
-            System.currentTimeMillis() <= lot.endTimeBooking && lot.status != "complete"
+            System.currentTimeMillis() <= effectiveBookingEnd &&
+            lot.status != "complete"
 
     fun onDayTap(d: LocalDate) {
         error = ""; rangeError = ""
@@ -180,7 +188,7 @@ fun BookCampsiteScreen(
                 csvToDownload = csv
                 userViewModel.refreshCurrentUser()
             } else {
-                error = context.getString(R.string.reservation_confirmation_error)
+                error = confirmationErrorText
             }
         }
     }

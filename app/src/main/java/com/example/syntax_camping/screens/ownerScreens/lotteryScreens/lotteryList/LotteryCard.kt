@@ -14,21 +14,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.syntax_camping.dataClasses.Lottery
 import java.text.SimpleDateFormat
-import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.platform.testTag
+import java.util.Date
+
+private const val ONE_HOUR_MS = 3_600_000L
 
 @Composable
-fun LotteryCard(lottery: Lottery,
-                onClick: () -> Unit) {
+fun LotteryCard(
+    lottery: Lottery,
+    onClick: () -> Unit
+) {
     // Format the timestamp for display
     val dateFormat = SimpleDateFormat("MMM dd, yyyy HH:mm", LocalLocale.current.platformLocale)
     val drawDateStr = dateFormat.format(lottery.getReadableLotteryEndTime())
-    val bookDateStr = dateFormat.format(lottery.getReadableBookingEndTime())
+    val effectiveBookingEnd = lottery.endTimeBooking + ONE_HOUR_MS
+    val bookDateStr = dateFormat.format(Date(effectiveBookingEnd))
 
     // Calculate days left until the draw
     val daysLeft = ((lottery.endTimeLottery - System.currentTimeMillis()) / (1000 * 60 * 60 * 24)).coerceAtLeast(0)

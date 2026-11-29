@@ -10,6 +10,12 @@ const APP_TIME_ZONE = "America/Edmonton";
 
 export type ReservationStatus = "upcoming" | "current" | "past";
 
+const TERMINAL_STATUSES = new Set(["cancelled", "rejected"]);
+
+function isTerminalStatus(status: unknown): boolean {
+  return typeof status === "string" && TERMINAL_STATUSES.has(status.trim().toLowerCase());
+}
+
 export interface DateBounds {
   earliest: Date;
   latest: Date;
@@ -18,7 +24,7 @@ export interface DateBounds {
 }
 
 /**
- * Parses a "ddMMyy" string (e.g., "241126") into year, month (1-12), day (1-31).
+ * Parses a "ddMMyy" or "dd/MM/yy" string (e.g., "241126" or "30/11/26") into year, month (1-12), day (1-31).
  * Returns null if invalid.
  */
 function parseDdMmYy(dateStr: string): {year: number; month: number; day: number} | null {
@@ -68,7 +74,7 @@ export function getTodayKey(now: Date = new Date(), timeZone: string = APP_TIME_
 }
 
 /**
- * Finds the earliest and latest dates from a list of "ddMMyy" strings.
+ * Finds the earliest and latest dates from a list of date strings.
  */
 export function getEarliestAndLatestDates(datesReserved: unknown): DateBounds | null {
   if (!Array.isArray(datesReserved) || datesReserved.length === 0) {
@@ -131,7 +137,7 @@ export function computeReservationStatus(bounds: DateBounds, todayKey: number): 
 
 /**
  * Updates both /reservations/{id} and /campsites/{campsiteId}/reservations/{id}
- * when the computed status differs from the current status.
+ * when the computed status differs from the current status and isn't cancelled/rejected.
  */
 async function applyStatusAndBounds(
   reservationId: string,
@@ -140,6 +146,10 @@ async function applyStatusAndBounds(
   currentStatus: string | undefined,
   todayKey: number
 ): Promise<void> {
+  if (isTerminalStatus(currentStatus)) {
+    return;
+  }
+
   const bounds = getEarliestAndLatestDates(datesReserved);
   if (!bounds) return;
 
@@ -177,7 +187,7 @@ export const syncReservationStatusOnWrite = onDocumentWritten(
     if (!after || !after.exists) return;
 
     const data = after.data();
-    if (!data) return;
+    if (!data || isTerminalStatus(data.status)) return;
 
     const todayKey = getTodayKey();
     await applyStatusAndBounds(
@@ -223,6 +233,8 @@ export const updateReservationStatusesDaily = onSchedule(
 
       for (const docSnap of chunk) {
         const data = docSnap.data();
+        if (isTerminalStatus(data.status)) continue;
+
         const bounds = getEarliestAndLatestDates(data.datesReserved);
         if (!bounds) continue;
 
