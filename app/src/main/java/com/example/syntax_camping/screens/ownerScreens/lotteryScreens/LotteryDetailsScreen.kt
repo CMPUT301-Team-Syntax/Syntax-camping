@@ -23,16 +23,20 @@ import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.dataClasses.Lottery
 import com.example.syntax_camping.dataClasses.lotteryRepository
 import com.example.syntax_camping.screens.CalenderVeiw
+import com.example.syntax_camping.screens.filterOwnedCampsites
 import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.CampsiteCardOwner
+import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.CampsiteSelectorDropdown
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 import com.example.syntax_camping.screens.userScreens.userCampsiteList.CampsiteCard
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
-import com.example.syntax_camping.screens.filterOwnedCampsites
-import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.CampsiteSelectorDropdown
+
+private const val ONE_HOUR_MS = 3_600_000L
+
 @Composable
 fun LotteryDetailsScreen(
     navController: NavController,
@@ -82,6 +86,9 @@ fun LotteryDetailsScreen(
     }
 
     val current = lottery
+    val effectiveLotteryEnd = if (current != null) current.endTimeLottery + ONE_HOUR_MS else 0L
+    val effectiveBookingEnd = if (current != null) current.endTimeBooking + ONE_HOUR_MS else 0L
+
     val participating = remember(current, refreshTrigger) {
         if (current == null) emptyList() else {
             val fromRepo = CampsiteRepository.getCampsites().filter { it.lotteryId == current.lotteryId }
@@ -102,7 +109,7 @@ fun LotteryDetailsScreen(
         )
     }
 
-// Exclude campsites already in this lottery or already attached to another lottery
+    // Exclude campsites already in this lottery or already attached to another lottery
     val availableCampsitesToAdd = remember(myOwnedCampsites, participating, current) {
         val existingIds = participating.map { it.documentId }.toSet()
         myOwnedCampsites.filter { it.documentId !in existingIds && it.lotteryId.isNullOrBlank() }
@@ -117,7 +124,8 @@ fun LotteryDetailsScreen(
     var entryCount by remember { mutableIntStateOf(0) }
     var waitlistCount by remember { mutableIntStateOf(0) }
     val notOpenYet = current != null && current.startTime > now
-    val drawPassed = current != null && now > current.endTimeLottery
+    val drawPassed = current != null && now > effectiveLotteryEnd
+
     LaunchedEffect(drawPassed, current?.status) {
         if (drawPassed && current?.status == "initialAccepting") {
             while (true) {
@@ -133,6 +141,7 @@ fun LotteryDetailsScreen(
             lotteryRepository().getWaitlist(lotteryId) { waitlist -> waitlistCount = waitlist.size }
         }
     }
+
     fun removeSingleCampsiteFromLottery(campToRemove: Campsite, activeLottery: Lottery) {
         campToRemove.updateLotteryId("")
         CampsiteRepository.getCampsites().find { it.documentId == campToRemove.documentId }?.updateLotteryId("")
@@ -213,8 +222,8 @@ fun LotteryDetailsScreen(
 
                     val targetTime = when {
                         notOpenYet -> current.startTime
-                        !drawPassed -> current.endTimeLottery
-                        else -> current.endTimeBooking
+                        !drawPassed -> effectiveLotteryEnd
+                        else -> effectiveBookingEnd
                     }
                     if (current.status != "complete") {
                         val millisLeft = targetTime - now
@@ -241,9 +250,9 @@ fun LotteryDetailsScreen(
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    Text("Draws: ${dateFormat.format(current.getReadableLotteryEndTime())}")
-                    if (current.startTime > 0) Text("Opens: ${dateFormat.format(java.util.Date(current.startTime))}")
-                    Text("Book by: ${dateFormat.format(current.getReadableBookingEndTime())}")
+                    Text("Draws: ${dateFormat.format(Date(effectiveLotteryEnd))}")
+                    if (current.startTime > 0) Text("Opens: ${dateFormat.format(Date(current.startTime))}")
+                    Text("Book by: ${dateFormat.format(Date(effectiveBookingEnd))}")
                     Text("Capacity: ${current.capacity?.toString() ?: "Unlimited"}")
 
                     Spacer(Modifier.height(8.dp))
@@ -260,7 +269,7 @@ fun LotteryDetailsScreen(
                         lottery = current,
                         userId = userViewModel.deviceId,
                         status = myWinnerStatus,
-                        windowClosed = current.status == "complete" || now > current.endTimeBooking,
+                        windowClosed = current.status == "complete" || now > effectiveBookingEnd,
                         onChanged = { refreshTrigger++ }
                     )
                 }
@@ -468,18 +477,15 @@ fun LotteryDetailsScreen(
                             color = Color.DarkGray
                         )
                     }
-                }
-                else if (notOpenYet) {
+                } else if (notOpenYet) {
                     Text(
-                        "Come back on ${dateFormat.format(java.util.Date(current.startTime))} to join the lottery. Good luck!",
+                        "Come back on ${dateFormat.format(Date(current.startTime))} to join the lottery. Good luck!",
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .padding(horizontal = 24.dp)
                             .testTag("lotteryNotOpenText")
                     )
-                }
-
-                else if (myWinnerStatus == null){
+                } else if (myWinnerStatus == null) {
                     LotteryEntrantSection(
                         lottery = current,
                         userId = userViewModel.deviceId,
@@ -501,8 +507,6 @@ fun LotteryDetailsScreen(
                     "Nobody has entered the lottery yet.",
                     "Nobody is on the waitlist yet."
                 ),
-                // CHANGED: Added explicit parameter types and Unit return to fix type inference error on 'R'
-                // CHANGED: Explicit types on lambda params and explicit Unit return on each branch
                 loadTabUsers = { tabIndex: Int, done: (List<Pair<String, String>>) -> Unit ->
                     if (tabIndex == 0) {
                         lotteryRepository().getEntries(current.lotteryId) { list ->
@@ -518,7 +522,6 @@ fun LotteryDetailsScreen(
                         }
                     }
                     Unit
-                // ADDED: Ensures the lambda returns Unit cleanly
                 },
                 onDismiss = { showParticipants = false }
             )
@@ -546,7 +549,6 @@ fun LotteryDetailsScreen(
                 onDismiss = { showWinners = false }
             )
         }
-        // REMOVED: Extra closing brace that closed Scaffold early
 
         val pendingCamp = campsitePendingLastRemoval
         if (pendingCamp != null && current != null) {
@@ -592,9 +594,7 @@ private fun formatRemaining(millisLeft: Long): String {
     return if (days > 0) "${days}d ${hours}h ${mins}m ${secs}s" else "${hours}h ${mins}m ${secs}s"
 }
 
-// CHANGED: Replaced single-list NameListDialog with TabbedNameListDialog for tabbed owner lists
 @Composable
-// CHANGED: Simplified loadTabUsers type so Kotlin never gets stuck inferring 'R' inside async callbacks
 private fun TabbedNameListDialog(
     title: String,
     tabs: List<String>,
@@ -606,7 +606,6 @@ private fun TabbedNameListDialog(
     var selectedTab by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<List<String>?>(null) }
 
-    // ADDED: Reloads tab rows when selectedTab changes
     LaunchedEffect(selectedTab) {
         rows = null
         loadTabUsers(selectedTab) { users ->
@@ -635,7 +634,6 @@ private fun TabbedNameListDialog(
             Column {
                 Text(title)
                 Spacer(modifier = Modifier.height(8.dp))
-                // CHANGED: Fixed SecondaryTabRow indicator signature to use TabIndicatorScope.tabIndicatorOffset(selectedTab)
                 SecondaryTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = Color.Transparent,
@@ -688,4 +686,3 @@ private fun TabbedNameListDialog(
         }
     )
 }
-// REMOVED: Duplicate/orphaned NameListDialog AlertDialog at bottom of file

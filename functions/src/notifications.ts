@@ -21,9 +21,11 @@ export async function sendPushToUser(
     if (!isValidId(userId)) return;
 
     const userRef = db.collection("users").doc(userId);
-    const notifId = eventKey
-        ? createHash("sha256").update(JSON.stringify([userId, eventKey])).digest("hex")
-        : db.collection("_").doc().id;
+    const notifId = data?.type === "lottery_won" && isValidId(data.lotteryId)
+        ? `won:${data.lotteryId}`
+        : eventKey
+            ? createHash("sha256").update(JSON.stringify([userId, eventKey])).digest("hex")
+            : db.collection("_").doc().id;
 
     // 1. Save a persistent copy to Firestore so the user's in-app inbox sees it even if the app was closed
     const storePromise = userRef.collection("notifications").doc(notifId).create({

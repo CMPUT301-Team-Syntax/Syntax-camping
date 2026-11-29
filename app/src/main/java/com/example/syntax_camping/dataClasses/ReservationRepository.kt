@@ -1,10 +1,11 @@
 package com.example.syntax_camping.dataClasses
 
-import com.google.firebase.firestore.FirebaseFirestore
-import com.example.syntax_camping.Database
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.SetOptions
 import com.example.syntax_camping.Campsite
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
+
 class ReservationRepository {
     val db = FirebaseFirestore.getInstance()
 
@@ -150,7 +151,6 @@ class ReservationRepository {
         return reservationId
     }
 
-    //  So you cna search for a reservation by Id
     fun addReservationToAllReservations(
         campsiteId: String,
         reservation: Reservation,
@@ -172,7 +172,7 @@ class ReservationRepository {
             "numberGuests" to reservation.numberGuests,
             "userId" to reservation.userId,
             "status" to reservation.status,
-            "bookingName" to reservation.bookingName  //the name the reservation is saved under when booking
+            "bookingName" to reservation.bookingName
         )
 
         docRef.set(data)
@@ -182,7 +182,6 @@ class ReservationRepository {
         return reservationId
     }
 
-    // appends the reservationID to entrant data(for the user to be able to access their reservations
     fun addReservationToEntrantData(
         userId: String,
         reservationId: String,
@@ -203,7 +202,7 @@ class ReservationRepository {
             .addOnSuccessListener { callback(true) }
             .addOnFailureListener { callback(false) }
     }
-    //This is complicated because reseervation has a campsite tied to it, which must be retrieved
+
     fun getReservation(reservationId: String, callback: (Reservation?) -> Unit) {
         if (reservationId.isBlank()) {
             callback(null)
@@ -228,10 +227,9 @@ class ReservationRepository {
                 val userId = resDoc.getString("userId") ?: ""
                 val status = resDoc.getString("status") ?: ""
                 val bookingName = resDoc.getString("bookingName") ?: ""
-                val cancelReason = resDoc.getString("cancelReason") ?: ""   // ADDED
-                val cancelledBy = resDoc.getString("cancelledBy") ?: ""     // ADDED
+                val cancelReason = resDoc.getString("cancelReason") ?: ""
+                val cancelledBy = resDoc.getString("cancelledBy") ?: ""
 
-                // Fetch the associated Campsite so we can construct the full Reservation object
                 db.collection("campsites")
                     .document(campsiteId)
                     .get()
@@ -275,11 +273,11 @@ class ReservationRepository {
                                     ?: mutableListOf()
                             ).apply {
                                 updateLotteryId(
-                                    campDoc.getString("lotteryId")?.takeIf { it.isNotBlank() })
+                                    campDoc.getString("lotteryId")?.takeIf { it.isNotBlank() }
+                                )
                                 updateDateManager(dateManager)
                             }
                         } else {
-                            // Fallback minimal Campsite if the campsite document was deleted
                             Campsite(
                                 documentId = campsiteId,
                                 name = "",
@@ -303,8 +301,8 @@ class ReservationRepository {
                         ).apply {
                             updateReservationId(resDoc.id)
                             this.bookingName = bookingName
-                            this.cancelReason = cancelReason     // ADDED
-                            this.cancelledBy = cancelledBy       // ADDED
+                            this.cancelReason = cancelReason
+                            this.cancelledBy = cancelledBy
                         }
 
                         callback(reservation)
@@ -313,7 +311,11 @@ class ReservationRepository {
                         callback(null)
                     }
             }
+            .addOnFailureListener {
+                callback(null)
+            }
     }
+
     fun getPendingConfirmation(
         pendingId: String,
         callback: (PendingConfirmation?) -> Unit
@@ -342,6 +344,7 @@ class ReservationRepository {
                 callback(null)
             }
     }
+
     fun deletePendingConfirmation(
         pendingId: String,
         userId: String,
@@ -353,19 +356,14 @@ class ReservationRepository {
         }
 
         val batch = db.batch()
-
-        // Deletes the pending reservation for the regular collection of pendingConfirmations
         val pendingRef = db.collection("pendingConfirmations").document(pendingId)
         batch.delete(pendingRef)
 
-        // Deletes from the entrant data
         if (userId.isNotBlank()) {
             val entrantRef = db.collection("entrantData").document(userId)
             batch.update(
                 entrantRef,
-                mapOf(
-                    "pendingConfirmationIds" to FieldValue.arrayRemove(pendingId)
-                )
+                mapOf("pendingConfirmationIds" to FieldValue.arrayRemove(pendingId))
             )
         }
 
@@ -374,15 +372,13 @@ class ReservationRepository {
             .addOnFailureListener { callback(false) }
     }
 
-    // CHANGED: takes a reason + who cancelled, and now KEEPS the reservation (status = cancelled)
-    // instead of deleting it, so it can be listed under Settings -> cancelled reservations.
-    fun cancelReservation(
+    private fun applyReservationStatusChange(
         reservationId: String,
-        lotteryId: String? = null,
-        cancelledStatus: String = "cancelled",
-        reason: String = "",                 // ADDED
-        cancelledBy: String = "entrant",     // ADDED
-        callback: (Boolean, String?) -> Unit = { _, _ -> }
+        lotteryId: String?,
+        newStatus: String,
+        reason: String,
+        cancelledBy: String,
+        callback: (Boolean, String?) -> Unit
     ) {
         if (reservationId.isBlank()) {
             callback(false, null)
@@ -395,12 +391,10 @@ class ReservationRepository {
                 return@getReservation
             }
 
-            val resolvedStatus = cancelledStatus.ifBlank { "cancelled" }
+            val resolvedStatus = newStatus.trim().lowercase().ifBlank { "cancelled" }
+            val updatedCsv = formatReservationAsCSV(reservation, overrideStatus = resolvedStatus)
 
-            // Build the CSV while we still have the reservation object in memory
-            val cancelledCsv = formatReservationAsCSV(reservation, overrideStatus = resolvedStatus)
-
-            val campsiteId = reservation.campsite.documentId
+            val campsiteId = reservation.campsite.documentId.ifBlank { reservation.campsite.name }
             val userId = reservation.userId
             val manager = reservation.dateManager
 
@@ -410,31 +404,38 @@ class ReservationRepository {
                 }
             }
 
-            val cancelFields = mapOf(          // ADDED
+            val statusFields = mapOf(
+                "reservationId" to reservationId,
+                "campsiteId" to campsiteId,
+                "userId" to userId,
+                "bookingName" to reservation.bookingName,
+                "datesReserved" to reservation.datesReserved,
+                "numberGuests" to reservation.numberGuests,
                 "status" to resolvedStatus,
                 "cancelReason" to reason,
                 "cancelledBy" to cancelledBy
             )
 
-            val persistDatesAndCleanup = {
+            val commitStatusBatch = {
                 val batch = db.batch()
 
-                // Keep the reservation document under the campsite, but mark it cancelled
                 if (campsiteId.isNotBlank()) {
                     val campsiteResRef = db.collection("campsites")
                         .document(campsiteId)
                         .collection("reservations")
                         .document(reservationId)
-                    batch.set(campsiteResRef, cancelFields, SetOptions.merge())
+                    batch.set(campsiteResRef, statusFields, SetOptions.merge())
                 }
 
-                // CHANGED: keep the top-level reservation too (it used to be deleted here)
-                // and keep its id in the user's entrantReservationIds, same as rejectReservationByOwner.
                 val topLevelResRef = db.collection("reservations").document(reservationId)
-                batch.set(topLevelResRef, cancelFields, SetOptions.merge())
+                batch.set(topLevelResRef, statusFields, SetOptions.merge())
 
                 batch.commit()
                     .addOnSuccessListener {
+                        reservation.status = resolvedStatus
+                        reservation.cancelReason = reason
+                        reservation.cancelledBy = cancelledBy
+
                         val resolvedLotteryId = lotteryId?.takeIf { it.isNotBlank() }
                             ?: reservation.campsite.lotteryId?.takeIf { it.isNotBlank() }
 
@@ -444,10 +445,10 @@ class ReservationRepository {
                                 userId,
                                 resolvedStatus
                             ) { statusUpdated ->
-                                callback(statusUpdated, if (statusUpdated) cancelledCsv else null)
+                                callback(statusUpdated, if (statusUpdated) updatedCsv else null)
                             }
                         } else {
-                            callback(true, cancelledCsv)
+                            callback(true, updatedCsv)
                         }
                     }
                     .addOnFailureListener {
@@ -456,24 +457,52 @@ class ReservationRepository {
             }
 
             if (manager != null && campsiteId.isNotBlank()) {
-                DateRepository().addDateManager(campsiteId, manager) { datesSaved ->
-                    if (!datesSaved) {
-                        callback(false, null)
-                        return@addDateManager
-                    }
-                    persistDatesAndCleanup()
+                DateRepository().addDateManager(campsiteId, manager) {
+                    commitStatusBatch()
                 }
             } else {
-                persistDatesAndCleanup()
+                commitStatusBatch()
             }
         }
     }
 
-    // ADDED: the CSV text for any reservation (used by "View CSV")
+    fun cancelReservation(
+        reservationId: String,
+        lotteryId: String? = null,
+        cancelledStatus: String = "cancelled",
+        reason: String = "",
+        cancelledBy: String = "entrant",
+        callback: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        applyReservationStatusChange(
+            reservationId = reservationId,
+            lotteryId = lotteryId,
+            newStatus = cancelledStatus,
+            reason = reason,
+            cancelledBy = cancelledBy,
+            callback = callback
+        )
+    }
+
+    fun rejectReservationByOwner(
+        reservationId: String,
+        lotteryId: String? = null,
+        rejectedStatus: String = "rejected",
+        reason: String = "",
+        callback: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        applyReservationStatusChange(
+            reservationId = reservationId,
+            lotteryId = lotteryId,
+            newStatus = rejectedStatus,
+            reason = reason,
+            cancelledBy = "owner",
+            callback = callback
+        )
+    }
+
     fun reservationCsv(reservation: Reservation): String = formatReservationAsCSV(reservation)
 
-    //This will return reservaion details as a string IT henddles both cancellation and confirmation, as ti will print its status
-    //AS part of the csv It works with add reservation and cancel reservation to do this
     private fun formatReservationAsCSV(
         reservation: Reservation,
         overrideStatus: String? = null
@@ -491,7 +520,6 @@ class ReservationRepository {
         return csvBuilder.toString().trimEnd()
     }
 
-    // CHANGED: now takes several statuses; the single-status version below just calls it
     private fun getReservationsForUserByStatuses(
         userId: String,
         targetStatuses: List<String>,
@@ -549,7 +577,7 @@ class ReservationRepository {
     ) {
         getReservationsForUserByStatuses(userId, listOf(targetStatus), callback)
     }
-    // ADDED: true when every reserved date is before today
+
     fun hasEnded(reservation: Reservation): Boolean {
         val format = java.text.SimpleDateFormat("dd/MM/yy", java.util.Locale.getDefault())
         val startOfToday = java.util.Calendar.getInstance().apply {
@@ -564,7 +592,6 @@ class ReservationRepository {
         return lastDate < startOfToday
     }
 
-    // ADDED: the user's completed reservations (status "past", or all dates already over)
     fun getCompletedReservationsForUser(
         userId: String,
         callback: (List<Reservation>) -> Unit
@@ -595,9 +622,6 @@ class ReservationRepository {
         getReservationsForUserByStatus(userId, "upcoming", callback)
     }
 
-
-
-    // ADDED: the user's cancelled reservations (cancelled by them or rejected by the owner)
     fun getCancelledReservationsForUser(
         userId: String,
         callback: (List<Reservation>) -> Unit
@@ -605,99 +629,43 @@ class ReservationRepository {
         getReservationsForUserByStatuses(userId, listOf("cancelled", "rejected"), callback)
     }
 
-    // CHANGED: takes a reason; records that the owner did it
-    fun rejectReservationByOwner(
-        reservationId: String,
-        lotteryId: String? = null,
-        rejectedStatus: String = "rejected",
-        reason: String = "",                 // ADDED
-        callback: (Boolean, String?) -> Unit = { _, _ -> }
-    ) {
-        if (reservationId.isBlank()) {
-            callback(false, null)
-            return
+    fun listenToReservationsForCampsite(
+        campsite: Campsite,
+        callback: (List<Reservation>) -> Unit
+    ): ListenerRegistration? {
+        if (campsite.documentId.isBlank()) {
+            callback(emptyList())
+            return null
         }
 
-        getReservation(reservationId) { reservation ->
-            if (reservation == null) {
-                callback(false, null)
-                return@getReservation
-            }
+        return db.collection("campsites")
+            .document(campsite.documentId)
+            .collection("reservations")
+            .addSnapshotListener { querySnapshot, error ->
+                if (error != null || querySnapshot == null) return@addSnapshotListener
+                val all = querySnapshot.documents.map { doc ->
+                    val datesReserved = (doc.get("datesReserved") as? List<*>)
+                        ?.filterIsInstance<String>()
+                        ?.toMutableList()
+                        ?: mutableListOf()
 
-            val resolvedStatus = rejectedStatus.ifBlank { "rejected" }
-            val updatedCsv = formatReservationAsCSV(reservation, overrideStatus = resolvedStatus)
-
-            val campsiteId = reservation.campsite.documentId
-            val userId = reservation.userId
-            val manager = reservation.dateManager
-
-            if (manager != null && reservation.numberGuests > 0) {
-                for (dateStr in reservation.datesReserved) {
-                    manager.removeReservation(dateStr, reservation.numberGuests)
-                }
-            }
-
-            val rejectFields = mapOf(          // ADDED
-                "status" to resolvedStatus,
-                "cancelReason" to reason,
-                "cancelledBy" to "owner"
-            )
-
-            val persistStatusChanges = {
-                val batch = db.batch()
-
-                // Update status on the campsite's subcollection reservation doc
-                if (campsiteId.isNotBlank()) {
-                    val campsiteResRef = db.collection("campsites")
-                        .document(campsiteId)
-                        .collection("reservations")
-                        .document(reservationId)
-                    batch.set(campsiteResRef, rejectFields, SetOptions.merge())
-                }
-
-                // Keep the top-level reservation doc and entrantData reference so the user can see it was cancelled/rejected
-                val topLevelResRef = db.collection("reservations").document(reservationId)
-                batch.set(topLevelResRef, rejectFields, SetOptions.merge())
-
-                batch.commit()
-                    .addOnSuccessListener {
-                        val resolvedLotteryId = lotteryId?.takeIf { it.isNotBlank() }
-                            ?: reservation.campsite.lotteryId?.takeIf { it.isNotBlank() }
-
-                        if (resolvedLotteryId != null && userId.isNotBlank()) {
-                            lotteryRepository().updateWinnerStatus(
-                                resolvedLotteryId,
-                                userId,
-                                resolvedStatus
-                            ) { statusUpdated ->
-                                callback(statusUpdated, if (statusUpdated) updatedCsv else null)
-                            }
-                        } else {
-                            callback(true, updatedCsv)
-                        }
+                    Reservation(
+                        campsite = campsite,
+                        datesReserved = datesReserved,
+                        numberGuests = doc.getLong("numberGuests")?.toInt() ?: 0,
+                        userId = doc.getString("userId") ?: "",
+                        status = doc.getString("status") ?: ""
+                    ).apply {
+                        updateReservationId(doc.getString("reservationId") ?: doc.id)
+                        this.bookingName = doc.getString("bookingName") ?: ""
+                        this.cancelReason = doc.getString("cancelReason") ?: ""
+                        this.cancelledBy = doc.getString("cancelledBy") ?: ""
                     }
-                    .addOnFailureListener {
-                        callback(false, null)
-                    }
-            }
-
-            if (manager != null && campsiteId.isNotBlank()) {
-                DateRepository().addDateManager(campsiteId, manager) { datesSaved ->
-                    if (!datesSaved) {
-                        callback(false, null)
-                        return@addDateManager
-                    }
-                    persistStatusChanges()
                 }
-            } else {
-                persistStatusChanges()
+                callback(all)
             }
-        }
     }
 
-    // CHANGED: these four used to sit INSIDE rejectReservationByOwner (so nothing could call them).
-    // They are now normal class functions.
-    // ADDED: every reservation of a campsite, whatever its status
     fun getAllReservationsForCampsite(
         campsite: Campsite,
         callback: (List<Reservation>) -> Unit
@@ -738,7 +706,6 @@ class ReservationRepository {
             }
     }
 
-    // CHANGED: now just filters the full list
     fun getReservationsForCampsiteByStatus(
         campsite: Campsite,
         targetStatus: String,
@@ -769,7 +736,4 @@ class ReservationRepository {
     ) {
         getReservationsForCampsiteByStatus(campsite, "upcoming", callback)
     }
-
-
-
 }
