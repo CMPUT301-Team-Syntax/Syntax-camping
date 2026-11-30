@@ -63,7 +63,7 @@ object ImageDatabase {
      * Retrieves all images associated with users and campsites.
      * @return A combined list of [StoredImage] objects from both storage categories.
      */
-    suspend fun getAllImages(): List<StoredImage> {    suspend fun getAllImages(): List<StoredImage> {
+    suspend fun getAllImages(): List<StoredImage> {
         return getImages("campsites") + getImages("users")
     }
 

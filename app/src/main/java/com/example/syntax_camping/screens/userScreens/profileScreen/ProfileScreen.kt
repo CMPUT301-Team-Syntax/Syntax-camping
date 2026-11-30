@@ -183,8 +183,9 @@ fun ProfileScreen(navController: NavController, userViewModel: UserViewModel, mo
                             isDeleting = false
 
                             result.onSuccess {
-                                showDeleteDialog = false
+                                userViewModel.clearNotifications()
                                 userViewModel.refreshCurrentUser()
+                                showDeleteDialog = false
 
                                 Toast.makeText(
                                     context,
