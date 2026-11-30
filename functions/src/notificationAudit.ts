@@ -81,11 +81,27 @@ export const logLotteryRegistration = onDocumentCreated(
         if (!event.data) return;
         const lottery = (await event.data.ref.parent.parent!.get()).data();
         if (!lottery) return;
-        await saveLotteryAudit(event.params.lotteryId, lottery, {
-            key: event.id,
-            title: "Joined lottery",
-            message: "Your lottery entry was received. Check the lottery details for updates.",
-        }, event.data.createTime.toMillis(), event.data.get("notificationCampsiteId"));
+
+        const title = "Joined lottery";
+        const message = `Your entry for ${lotteryName(lottery)} was received. Check the lottery details for updates.`;
+
+        await Promise.all([
+            saveLotteryAudit(event.params.lotteryId, lottery, {
+                key: event.id,
+                title,
+                message,
+            }, event.data.createTime.toMillis(), event.data.get("notificationCampsiteId")),
+            sendPushToUser(
+                event.params.userId,
+                title,
+                message,
+                {
+                    type: "lottery_joined",
+                    lotteryId: event.params.lotteryId,
+                },
+                event.id,
+            ),
+        ]);
     },
 );
 
