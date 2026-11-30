@@ -16,6 +16,11 @@ import com.example.syntax_camping.dataClasses.lotteryRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
+/**
+ * @author Sorachat Chaichana
+ * A view model used to keep track of the current user.
+ * Should be passed through all screens.
+ */
 
 
 class UserViewModel(application: Application) : AndroidViewModel(application) {
@@ -29,6 +34,19 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
     private val announcedPendingIds = mutableSetOf<String>()
     private val announcedResults = mutableSetOf<String>()
     private var entrantListener: ListenerRegistration? = null
+
+    /** Indicates whether the user is currently in admin mode. */
+    var isAdminMode by mutableStateOf(false)
+        private set
+    /** Switches the user to administrator mode. */
+    fun enterAdminMode() {
+        isAdminMode = true
+    }
+    /** Switches the user back to regular user mode. */
+    fun exitAdminMode() {
+        isAdminMode = false
+    }
+
     var currentUser by mutableStateOf<User?>(null)
         private set  //can only change current user through the refreshCurrentUser function
 
@@ -141,5 +159,12 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
                 Log.e("UserDebug", "Failed to fetch user", error)
             }
         }
+    }
+
+    /**
+     * Clears all notifications belonging to the current user.
+     */
+    fun clearNotifications() {
+        notificationInbox.clearNotifications()
     }
 }

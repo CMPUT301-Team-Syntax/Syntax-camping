@@ -8,7 +8,6 @@ import androidx.compose.material3.*
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -22,15 +21,28 @@ import com.example.syntax_camping.Database
 import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.dataClasses.Lottery
 import com.example.syntax_camping.dataClasses.lotteryRepository
+import com.example.syntax_camping.globalDeviceId
 import com.example.syntax_camping.screens.CalenderVeiw
+import com.example.syntax_camping.screens.filterOwnedCampsites
 import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.CampsiteCardOwner
+import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.CampsiteSelectorDropdown
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 import com.example.syntax_camping.screens.userScreens.userCampsiteList.CampsiteCard
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import android.net.Uri
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import com.example.syntax_camping.ConversationRepository
+import com.example.syntax_camping.globalDeviceId
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
+
+private const val ONE_HOUR_MS = 3_600_000L
 
 @Composable
 fun LotteryDetailsScreen(
@@ -81,6 +93,9 @@ fun LotteryDetailsScreen(
     }
 
     val current = lottery
+    val effectiveLotteryEnd = if (current != null) current.endTimeLottery + ONE_HOUR_MS else 0L
+    val effectiveBookingEnd = if (current != null) current.endTimeBooking + ONE_HOUR_MS else 0L
+
     val participating = remember(current, refreshTrigger) {
         if (current == null) emptyList() else {
             val fromRepo = CampsiteRepository.getCampsites().filter { it.lotteryId == current.lotteryId }
@@ -89,13 +104,35 @@ fun LotteryDetailsScreen(
     }
 
     val ownedIds = userViewModel.currentUser?.ownerData?.campsiteIds ?: emptyList()
-    val isOwner = participating.any { it.documentId in ownedIds }
+    val isOwner = if (current?.ownerId?.isNotBlank() == true) {
+        current.ownerId == userViewModel.deviceId
+    } else {
+        participating.any { it.documentId in ownedIds }
+    }
+    val myOwnedCampsites = remember(participating, userViewModel.currentUser?.ownerData, refreshTrigger) {
+        filterOwnedCampsites(
+            CampsiteRepository.getCampsites(),
+            userViewModel.currentUser?.ownerData
+        )
+    }
+
+    // Exclude campsites already in this lottery or already attached to another lottery
+    val availableCampsitesToAdd = remember(myOwnedCampsites, participating, current) {
+        val existingIds = participating.map { it.documentId }.toSet()
+        myOwnedCampsites.filter { it.documentId !in existingIds && it.lotteryId.isNullOrBlank() }
+    }
+
+    var showAddCampsitesDropdown by remember { mutableStateOf(false) }
+    val selectedCampsitesToAdd = remember { mutableStateListOf<Campsite>() }
+    var addCampsitesStatusMessage by remember { mutableStateOf("") }
+    var isAddingCampsites by remember { mutableStateOf(false) }
 
     // CHANGED: counts are loaded here and reloaded whenever refreshTrigger changes
     var entryCount by remember { mutableIntStateOf(0) }
     var waitlistCount by remember { mutableIntStateOf(0) }
     val notOpenYet = current != null && current.startTime > now
-    val drawPassed = current != null && now > current.endTimeLottery
+    val drawPassed = current != null && now > effectiveLotteryEnd
+
     LaunchedEffect(drawPassed, current?.status) {
         if (drawPassed && current?.status == "initialAccepting") {
             while (true) {
@@ -111,6 +148,7 @@ fun LotteryDetailsScreen(
             lotteryRepository().getWaitlist(lotteryId) { waitlist -> waitlistCount = waitlist.size }
         }
     }
+
     fun removeSingleCampsiteFromLottery(campToRemove: Campsite, activeLottery: Lottery) {
         campToRemove.updateLotteryId("")
         CampsiteRepository.getCampsites().find { it.documentId == campToRemove.documentId }?.updateLotteryId("")
@@ -141,14 +179,11 @@ fun LotteryDetailsScreen(
         CampsiteRepository.getCampsites().find { it.documentId == lastCamp.documentId }?.updateLotteryId("")
         db.updateCampsiteLotteryId(lastCamp.documentId, "")
 
-        firestore.collection("lotteries")
-            .document(activeLottery.lotteryId)
-            .delete()
-            .addOnCompleteListener {
-                CampsiteRepository.refreshCampsiteCache {
-                    navController.popBackStack()
-                }
+        activeLottery.delete(userViewModel.deviceId) {
+            CampsiteRepository.refreshCampsiteCache {
+                navController.popBackStack()
             }
+        }
     }
 
     Scaffold(
@@ -157,7 +192,16 @@ fun LotteryDetailsScreen(
             .background(Color(0xFFF4E8D5)),
         containerColor = Color(0xFFF4E8D5),
         topBar = { TopBar(navController) },
-        bottomBar = { CustomBottomBar(navController, "LotteryDetails", Color(0xFF3E6B68)) }
+        bottomBar = {
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(
+                    navController = navController,
+                    currentRoute = "adminBrowseCampsites"
+                )
+            } else {
+                CustomBottomBar(navController, "LotteryDetails", Color(0xFF3E6B68))
+            }
+        }
     ) { innerPadding ->
         if (isLoading) {
             Box(
@@ -194,8 +238,8 @@ fun LotteryDetailsScreen(
 
                     val targetTime = when {
                         notOpenYet -> current.startTime
-                        !drawPassed -> current.endTimeLottery
-                        else -> current.endTimeBooking
+                        !drawPassed -> effectiveLotteryEnd
+                        else -> effectiveBookingEnd
                     }
                     if (current.status != "complete") {
                         val millisLeft = targetTime - now
@@ -222,9 +266,9 @@ fun LotteryDetailsScreen(
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    Text("Draws: ${dateFormat.format(current.getReadableLotteryEndTime())}")
-                    if (current.startTime > 0) Text("Opens: ${dateFormat.format(java.util.Date(current.startTime))}")
-                    Text("Book by: ${dateFormat.format(current.getReadableBookingEndTime())}")
+                    Text("Draws: ${dateFormat.format(Date(effectiveLotteryEnd))}")
+                    if (current.startTime > 0) Text("Opens: ${dateFormat.format(Date(current.startTime))}")
+                    Text("Book by: ${dateFormat.format(Date(effectiveBookingEnd))}")
                     Text("Capacity: ${current.capacity?.toString() ?: "Unlimited"}")
 
                     Spacer(Modifier.height(8.dp))
@@ -241,7 +285,7 @@ fun LotteryDetailsScreen(
                         lottery = current,
                         userId = userViewModel.deviceId,
                         status = myWinnerStatus,
-                        windowClosed = current.status == "complete" || now > current.endTimeBooking,
+                        windowClosed = current.status == "complete" || now > effectiveBookingEnd,
                         onChanged = { refreshTrigger++ }
                     )
                 }
@@ -300,6 +344,110 @@ fun LotteryDetailsScreen(
                         }
                     }
                 }
+                if (
+                    current.isJoinable &&
+                    current.status == "initialAccepting" &&
+                    myOwnedCampsites.isNotEmpty()
+                ) {
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = {
+                            showAddCampsitesDropdown = !showAddCampsitesDropdown
+                            if (!showAddCampsitesDropdown) {
+                                selectedCampsitesToAdd.clear()
+                            }
+                            addCampsitesStatusMessage = ""
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .testTag("toggleAddCampsitesToLotteryButton"),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3E6B68))
+                    ) {
+                        Text(
+                            text = if (showAddCampsitesDropdown) "Cancel Adding Campsites" else "Add My Campsites to Lottery",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (showAddCampsitesDropdown) {
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        if (availableCampsitesToAdd.isEmpty()) {
+                            Text(
+                                text = "You have no available campsites to add to this lottery.",
+                                fontSize = 14.sp,
+                                color = Color.DarkGray,
+                                modifier = Modifier.padding(horizontal = 24.dp)
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CampsiteSelectorDropdown(
+                                    myOwnedCampsites = availableCampsitesToAdd,
+                                    selectedCampsites = selectedCampsitesToAdd
+                                )
+
+                                Button(
+                                    onClick = {
+                                        if (selectedCampsitesToAdd.isEmpty()) {
+                                            addCampsitesStatusMessage = "Please select at least one campsite."
+                                            return@Button
+                                        }
+
+                                        isAddingCampsites = true
+                                        addCampsitesStatusMessage = ""
+
+                                        current.addCampsites(
+                                            newCampsites = selectedCampsitesToAdd.toList(),
+                                            requesterUserId = userViewModel.deviceId
+                                        ) { success ->
+                                            isAddingCampsites = false
+                                            if (success) {
+                                                selectedCampsitesToAdd.clear()
+                                                showAddCampsitesDropdown = false
+                                                addCampsitesStatusMessage = "Campsites added to lottery!"
+                                                refreshTrigger++
+                                            } else {
+                                                addCampsitesStatusMessage = "Failed to add campsites. Please try again."
+                                            }
+                                        }
+                                    },
+                                    enabled = !isAddingCampsites,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("confirmAddCampsitesToLotteryButton"),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                                ) {
+                                    Text(
+                                        text = if (isAddingCampsites) "Adding..." else "Confirm Selected Campsites",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (addCampsitesStatusMessage.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = addCampsitesStatusMessage,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (addCampsitesStatusMessage.startsWith("Campsites added")) Color(0xFF2E7D32) else Color(0xFFA13F3F),
+                            modifier = Modifier
+                                .padding(horizontal = 24.dp)
+                                .testTag("addCampsitesStatusText")
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -345,18 +493,15 @@ fun LotteryDetailsScreen(
                             color = Color.DarkGray
                         )
                     }
-                }
-                else if (notOpenYet) {
+                } else if (notOpenYet) {
                     Text(
-                        "Come back on ${dateFormat.format(java.util.Date(current.startTime))} to join the lottery. Good luck!",
+                        "Come back on ${dateFormat.format(Date(current.startTime))} to join the lottery. Good luck!",
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .padding(horizontal = 24.dp)
                             .testTag("lotteryNotOpenText")
                     )
-                }
-
-                else if (myWinnerStatus == null){
+                } else if (myWinnerStatus == null) {
                     LotteryEntrantSection(
                         lottery = current,
                         userId = userViewModel.deviceId,
@@ -370,7 +515,7 @@ fun LotteryDetailsScreen(
         }
 
         // CHANGED: Participants dialog now uses TabbedNameListDialog with "Lottery" and "Waitlist" tabs
-        if (showParticipants && current != null) {
+        if (showParticipants && current != null && isOwner) {
             TabbedNameListDialog(
                 title = "Participants",
                 tabs = listOf("Lottery", "Waitlist"),
@@ -378,13 +523,10 @@ fun LotteryDetailsScreen(
                     "Nobody has entered the lottery yet.",
                     "Nobody is on the waitlist yet."
                 ),
-                // CHANGED: Added explicit parameter types and Unit return to fix type inference error on 'R'
-                // CHANGED: Explicit types on lambda params and explicit Unit return on each branch
-                loadTabUsers = { tabIndex: Int, done: (List<Pair<String, String>>) -> Unit ->
+                loadTabUsers = { tabIndex, done ->
                     if (tabIndex == 0) {
                         lotteryRepository().getEntries(current.lotteryId) { list ->
-                            val mapped: List<Pair<String, String>> = list.map { entry -> entry.userId to "" }
-                            done(mapped)
+                            done(list.map { entry -> entry.userId to "" })
                         }
                     } else {
                         lotteryRepository().getWaitlist(current.lotteryId) { list ->
@@ -395,9 +537,12 @@ fun LotteryDetailsScreen(
                         }
                     }
                     Unit
-                // ADDED: Ensures the lambda returns Unit cleanly
                 },
-                onDismiss = { showParticipants = false }
+                onDismiss = { showParticipants = false },
+                onOpenConversation = { conversationId ->
+                    showParticipants = false
+                    navController.navigate("conversation/${android.net.Uri.encode(conversationId)}")
+                }
             )
         }
 
@@ -420,10 +565,14 @@ fun LotteryDetailsScreen(
                         done(filtered.map { it.userID to (it.status ?: "") })
                     }
                 },
-                onDismiss = { showWinners = false }
+                onDismiss = { showWinners = false },
+                onOpenConversation = { conversationId ->
+                    showWinners = false
+                    navController.navigate("conversation/${android.net.Uri.encode(conversationId)}")
+                },
+                messageTabs = setOf(0, 1)
             )
         }
-        // REMOVED: Extra closing brace that closed Scaffold early
 
         val pendingCamp = campsitePendingLastRemoval
         if (pendingCamp != null && current != null) {
@@ -469,21 +618,22 @@ private fun formatRemaining(millisLeft: Long): String {
     return if (days > 0) "${days}d ${hours}h ${mins}m ${secs}s" else "${hours}h ${mins}m ${secs}s"
 }
 
-// CHANGED: Replaced single-list NameListDialog with TabbedNameListDialog for tabbed owner lists
 @Composable
-// CHANGED: Simplified loadTabUsers type so Kotlin never gets stuck inferring 'R' inside async callbacks
 private fun TabbedNameListDialog(
     title: String,
     tabs: List<String>,
     emptyTexts: List<String>,
     loadTabUsers: (Int, ((List<Pair<String, String>>) -> Unit)) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onOpenConversation: ((String) -> Unit)? = null,
+    messageTabs: Set<Int> = setOf(0)
 ) {
     val db = remember { Database() }
     var selectedTab by remember { mutableIntStateOf(0) }
-    var rows by remember { mutableStateOf<List<String>?>(null) }
+    var rows by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var openingEntrantId by remember { mutableStateOf<String?>(null) }
+    var chatError by remember { mutableStateOf<String?>(null) }
 
-    // ADDED: Reloads tab rows when selectedTab changes
     LaunchedEffect(selectedTab) {
         rows = null
         loadTabUsers(selectedTab) { users ->
@@ -496,7 +646,9 @@ private fun TabbedNameListDialog(
                         names[id] = result.getOrNull()?.name?.takeIf { it.isNotBlank() } ?: id
                         if (names.size == users.size) {
                             rows = users.map { (uid, note) ->
-                                (names[uid] ?: uid) + if (note.isNotBlank()) " — $note" else ""
+                                val name = names[uid] ?: uid
+                                val label = if (note.isBlank()) name else "$name ($note)"
+                                uid to label
                             }
                         }
                     }
@@ -512,7 +664,6 @@ private fun TabbedNameListDialog(
             Column {
                 Text(title)
                 Spacer(modifier = Modifier.height(8.dp))
-                // CHANGED: Fixed SecondaryTabRow indicator signature to use TabIndicatorScope.tabIndicatorOffset(selectedTab)
                 SecondaryTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = Color.Transparent,
@@ -543,17 +694,60 @@ private fun TabbedNameListDialog(
         },
         text = {
             val shown = rows
-            when {
-                shown == null -> CircularProgressIndicator()
-                shown.isEmpty() -> Text(emptyTexts.getOrElse(selectedTab) { "No entries." })
-                else -> Column(Modifier.verticalScroll(rememberScrollState())) {
-                    shown.forEachIndexed { i, line ->
-                        Text(
-                            text = "${i + 1}. $line",
-                            modifier = Modifier
-                                .padding(vertical = 4.dp)
-                                .testTag("nameListItem_$i")
-                        )
+
+            Column {
+                chatError?.let { message ->
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+
+                when {
+                    shown == null -> CircularProgressIndicator()
+                    shown.isEmpty() -> Text(
+                        emptyTexts.getOrElse(selectedTab) { "No entries." }
+                    )
+                    else -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                        shown.forEachIndexed { index, (entrantId, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "${index + 1}. $label",
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = 4.dp)
+                                        .testTag("nameListItem_$index")
+                                )
+
+                                if (selectedTab in messageTabs &&
+                                    onOpenConversation != null &&
+                                    entrantId.isNotBlank() &&
+                                    entrantId != globalDeviceId
+                                ) {
+                                    TextButton(
+                                        enabled = openingEntrantId == null,
+                                        onClick = {
+                                            openingEntrantId = entrantId
+                                            chatError = null
+
+                                            ConversationRepository.getOrCreateConversation(
+                                                recipientId = entrantId,
+                                                onSuccess = { conversationId ->
+                                                    openingEntrantId = null
+                                                    onOpenConversation(conversationId)
+                                                },
+                                                onError = {
+                                                    openingEntrantId = null
+                                                    chatError = "Couldn't open the conversation."
+                                                }
+                                            )
+                                        }
+                                    ) {
+                                        Text(
+                                            if (openingEntrantId == entrantId) "Opening…"
+                                            else "Message"
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -565,4 +759,3 @@ private fun TabbedNameListDialog(
         }
     )
 }
-// REMOVED: Duplicate/orphaned NameListDialog AlertDialog at bottom of file

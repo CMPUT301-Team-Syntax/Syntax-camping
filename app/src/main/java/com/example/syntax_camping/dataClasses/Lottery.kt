@@ -14,6 +14,7 @@ import java.time.ZoneId
 /*
 * This class works mostly with lottery repsoitroy and the database. It is how lottery objects are stored, and it works with campsite to store alsit of campsites. All fo its values are simultaneously stored in firebase to
 * save it. It works with database to  create a new timer for an automatic draw as well
+* *@author Luke
 * */
 class Lottery(endTimeLottery: Long, endTimeBooking:Long, numWinners: Int, campsites: MutableList<Campsite>, capacity: Int?, name: String, status: String?) {
     var lotteryId = ""
@@ -102,6 +103,28 @@ class Lottery(endTimeLottery: Long, endTimeBooking:Long, numWinners: Int, campsi
     fun removeEntry(entry: LotteryEntry, onResult: (Boolean) -> Unit) {
         db.removeLotteryEntry( lotteryId, entry){ success ->
             onResult(success)}
+    }
+    fun delete(userId: String, onResult: (Boolean) -> Unit = {}) {
+        if (lotteryId.isBlank()) {
+            onResult(false)
+            return
+        }
+        val ids = campsites.map { it.documentId }
+
+        repository.deleteLotteryAndNotify(
+            lotteryId = lotteryId,
+            campsiteIds = ids,
+            lotteryName = name,
+            actorUserId = userId
+        ) { success ->
+            if (success) {
+                for (campsite in campsites) {
+                    campsite.updateLotteryId("")
+                }
+                campsites.clear()
+            }
+            onResult(success)
+        }
     }
     fun addCampsites(
         newCampsites: List<Campsite>,

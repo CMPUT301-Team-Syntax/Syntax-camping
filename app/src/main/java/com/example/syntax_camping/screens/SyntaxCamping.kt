@@ -1,6 +1,11 @@
 package com.example.syntax_camping.screens
 
 import android.util.Log
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.syntax_camping.Campsite
 import com.example.syntax_camping.CampsiteRepository
+import com.example.syntax_camping.ConversationRepository
 import com.example.syntax_camping.Database
 import com.example.syntax_camping.UserScreens.APP_GUIDELINES_ROUTE
 import com.example.syntax_camping.UserScreens.AppGuidelinesScreen
@@ -47,6 +53,7 @@ import com.example.syntax_camping.screens.ownerScreens.OwnerReservationInfoScree
 import com.example.syntax_camping.screens.ownerScreens.OwnerReservationsScreen
 import com.example.syntax_camping.screens.userScreens.notificationsDestination
 import com.example.syntax_camping.screens.ownerScreens.lotteryScreens.LotteryDetailsScreen
+import com.example.syntax_camping.screens.tabs.TopBar
 import com.example.syntax_camping.screens.userScreens.profileScreen.VeiwSearchHistory
 import com.example.syntax_camping.screens.userScreens.reservationScreens.CancelledReservationsScreen
 import com.example.syntax_camping.screens.userScreens.reservationScreens.ReservationCsvScreen
@@ -96,7 +103,7 @@ fun SyntaxCamping(
             )
         }
 
-        campsiteInformationDestinations(navController)
+        campsiteInformationDestinations(navController, userViewModel)
 
         composable("ownerCampsiteDetails/{campsiteId}") { backStackEntry ->
             val campsiteId = backStackEntry.arguments?.getString("campsiteId")
@@ -331,6 +338,49 @@ fun SyntaxCamping(
         composable("ownerReservation/{reservationId}") { backStackEntry ->
             val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
             OwnerReservationInfoScreen(navController, reservationId)
+        }
+        composable("conversation/{conversationId}") { entry ->
+            val conversationId = requireNotNull(entry.arguments?.getString("conversationId"))
+            val currentUserId = userViewModel.deviceId
+
+            var conversation by remember(conversationId, currentUserId) {
+                mutableStateOf<com.example.syntax_camping.dataClasses.Conversation?>(null)
+            }
+            var error by remember(conversationId, currentUserId) {
+                mutableStateOf<String?>(null)
+            }
+
+            LaunchedEffect(conversationId, currentUserId) {
+                ConversationRepository.getConversation(
+                    conversationId = conversationId,
+                    onSuccess = { loaded ->
+                        if (currentUserId in loaded.participants) {
+                            conversation = loaded
+                        } else {
+                            error = "This conversation is unavailable."
+                        }
+                    },
+                    onError = { error = "Couldn't load this conversation." }
+                )
+            }
+
+            val loaded = conversation
+            val loadError = error
+            when {
+                loadError != null -> Text(loadError)
+                loaded != null -> Scaffold(
+                    topBar = { TopBar(navController) }
+                ) { innerPadding ->
+                    Box(modifier = Modifier.padding(innerPadding)) {
+                        ConversationDisplay(
+                            convoId = conversationId,
+                            convo = loaded,
+                            currentDeviceId = currentUserId
+                        )
+                    }
+                }
+                else -> CircularProgressIndicator()
+            }
         }
 
     }

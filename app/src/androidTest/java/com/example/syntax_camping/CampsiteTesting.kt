@@ -7,7 +7,10 @@ import org.junit.Test
 import com.example.syntax_camping.CampsiteRepository
 import android.net.Uri
 import com.google.firebase.firestore.FieldPath.documentId
-
+/*
+* handles backend campsite testing
+@author Luke Salonka
+ */
 class CampsiteTesting {
     private lateinit var testCampsite: Campsite
     private lateinit var db: Database

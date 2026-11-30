@@ -2,8 +2,9 @@ package com.example.syntax_camping.dataClasses
 
 import com.google.firebase.Timestamp
 import com.example.syntax_camping.Campsite
-/** WORK IN PROGRESS
- * Reservation data class that goes with Campsites.
+/**
+ * This class represents a reservation, and has funcitons that help with creating, editing, and deleting a reservation, both by cmapsite owner and entrant
+ * @author Luke
  */
 data class Reservation (
     val campsite: Campsite,
@@ -101,5 +102,7 @@ data class Reservation (
             callback = callback
         )
     }
+
+
 
 }

@@ -89,4 +89,22 @@ internal class NotificationInbox(context: Context, userId: String) {
         )
         return AppNotification(data.id, title, message)
     }
+
+    /**
+     * @author Sora
+     * Clears all locally stored notifications, resets the unread status,
+     * and dismisses any currently displayed notification banner.
+     */
+    fun clearNotifications() {
+        //Remove stored notifications from SharedPreferences.
+        preferences.edit()
+            .remove("updates")
+            .putBoolean("unread", false)
+            .apply()
+
+        //Reset notification states.
+        notifications = emptyList()
+        hasUnread = false
+        banner = null
+    }
 }
