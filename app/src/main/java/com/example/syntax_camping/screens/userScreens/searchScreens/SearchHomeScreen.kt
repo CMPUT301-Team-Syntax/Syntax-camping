@@ -229,7 +229,7 @@ fun SearchHomeScreen(navController: NavController, userViewModel: UserViewModel)
     ModalNavigationDrawer(
         drawerState = drawerState,
         // swipe gestures are off while the drawer is open so swiping the calendar's months doesn't close it
-        gesturesEnabled = !drawerState.isOpen,
+        gesturesEnabled = !drawerState.isOpen && !showMap,
         drawerContent = {
             ModalDrawerSheet {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
