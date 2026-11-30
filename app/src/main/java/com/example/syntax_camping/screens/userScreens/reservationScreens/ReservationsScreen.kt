@@ -47,6 +47,18 @@ import com.example.syntax_camping.screens.tabs.TopBar
 import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.screens.userScreens.reservationScreens.ReservationCard
 
+/**
+ * Reservations tab: lotteries the user has won, lotteries they entered, and their current
+ * reservations, with a button to the past reservations list.
+ *
+ * Test tags: `reservationsScreen`, `pastReservationsButton`, `reservationsLoading`,
+ * `findLotteryToJoinLink`, `wonLotteriesSection`, `registeredLotteriesSection`,
+ * `currentReservationsSection`.
+ *
+ * @param navController used for the bars and navigation
+ * @param userViewModel the signed-in user
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun ReservationsScreen(navController: NavController, userViewModel: UserViewModel) {
     val db = remember { Database() }

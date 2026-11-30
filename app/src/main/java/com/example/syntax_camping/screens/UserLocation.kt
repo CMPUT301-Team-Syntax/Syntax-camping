@@ -11,15 +11,26 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.util.Consumer
 
-/** True if the user has allowed approximate or precise location. */
+/**
+ * True if the user has allowed approximate or precise location.
+ *
+ * @param context any context, used to check the permissions
+ * @author Uchenna Ibeziako
+ */
 fun hasLocationPermission(context: Context): Boolean {
     return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 }
 
 /**
- * Finds where the user is right now. Gives back Pair(latitude, longitude), or null if we couldn't
- * (no permission, location switched off, or no fix).
+ * Finds where the user is right now.
+ *
+ * Gives back Pair(latitude, longitude), or null if we couldn't (no permission, location switched
+ * off, or no fix). When there is no fresh fix the last position the phone knew is used.
+ *
+ * @param context any context, used to reach the location service
+ * @param onResult called once with the position, or null
+ * @author Uchenna Ibeziako
  */
 @SuppressLint("MissingPermission")
 fun fetchCurrentLocation(context: Context, onResult: (Pair<Double, Double>?) -> Unit) {
@@ -42,13 +53,12 @@ fun fetchCurrentLocation(context: Context, onResult: (Pair<Double, Double>?) -> 
         // a typed null: a bare null matches two overloads (android.os and androidx.core.os CancellationSignal)
         val noCancel: CancellationSignal? = null
 
-        // CHANGED: Consumer<Location?> instead of Consumer<Location>. Android passes null when it has no fresh fix,
-// so the interface has to allow null. That is what "overrides nothing" was complaining about.
+        // Consumer<Location?> because Android passes null when it has no fresh fix,
+        // so the interface has to allow null.
         val receiver = object : Consumer<Location?> {
-            // CHANGED: parameter renamed from "fresh" to "value" to match the interface, and typed Location?
             override fun accept(value: Location?) {
                 // if there is no fresh fix, fall back to the last position the phone knew
-                val found = value ?: try {   // CHANGED: was "fresh ?: try"
+                val found = value ?: try {
                     providers.mapNotNull { manager.getLastKnownLocation(it) }.firstOrNull()
                 } catch (e: SecurityException) {
                     null

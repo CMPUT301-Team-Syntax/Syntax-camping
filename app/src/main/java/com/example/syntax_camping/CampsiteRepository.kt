@@ -90,6 +90,7 @@ object CampsiteRepository {
                 )
                 campsite.updateQRCode(document.getBoolean("hasQRCode") ?: false)  //Adds QR Code check.
                 campsite.updateCoordinates(document.getDouble("latitude"), document.getDouble("longitude"))
+                campsite.updateLocationLabel(document.getString("locationLabel") ?: "")   // ADDED
                 campsite.updateRaterList(document.get("ratings") as? MutableList<Review> ?:mutableListOf())
 
                 callback(campsite)
@@ -195,6 +196,9 @@ object CampsiteRepository {
 
                     // 5. Map position of the address (null for older campsites)
                     campsite.updateCoordinates(document.getDouble("latitude"), document.getDouble("longitude"))
+
+                    // 6. ADDED: custom label users see instead of the real address (blank for older campsites)
+                    campsite.updateLocationLabel(document.getString("locationLabel") ?: "")
 
                     loadedCampsites.add(campsite)
                 }

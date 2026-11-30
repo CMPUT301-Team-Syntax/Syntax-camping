@@ -36,7 +36,17 @@ import com.example.syntax_camping.dataClasses.ReservationRepository
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 
-/** Settings -> "View cancelled reservations": the user's cancelled reservations. Tap one to see its CSV. */
+/**
+ * Settings -> "View cancelled reservations": the user's cancelled reservations.
+ * Each card says who cancelled and why. Tap one to see its CSV.
+ *
+ * Test tags: `cancelledReservationsScreen`, `cancelledLoading`, `cancelledEmpty`, `cancelledTitle`,
+ * `cancelledCard_<id>`.
+ *
+ * @param navController used for the bars and to open the CSV
+ * @param userViewModel the signed-in user
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CancelledReservationsScreen(navController: NavController, userViewModel: UserViewModel) {
     val repo = remember { ReservationRepository() }

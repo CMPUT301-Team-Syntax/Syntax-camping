@@ -27,7 +27,16 @@ import com.example.syntax_camping.screens.tabs.TopBar
 
 /**
  * Admin "browse profiles" page: a scrollable list of every user.
- * No data loading here on purpose. The users repo passes the list in.
+ *
+ * No data loading here on purpose. The users repository passes the list in, which keeps the
+ * screen easy to test. Tapping a user opens `adminUserInfo/<userId>`.
+ *
+ * Test tags: `adminBrowseProfilesBack`, `adminBrowseProfilesTitle`, `adminBrowseProfilesEmpty`.
+ *
+ * @param navController used for the bars and navigation
+ * @param users the users to list
+ * @param loading true while the users are still being loaded (shows a spinner)
+ * @author Uchenna Ibeziako
  */
 @Composable
 fun AdminBrowseProfiles(
@@ -68,6 +77,7 @@ fun AdminBrowseProfiles(
                 )
             }
 
+            // three states: loading, nothing to show, or the list itself
             if (loading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()

@@ -42,8 +42,35 @@ import com.example.syntax_camping.ConversationRepository
 import com.example.syntax_camping.globalDeviceId
 import com.example.syntax_camping.screens.tabs.AdminBottomBar
 
-private const val ONE_HOUR_MS = 3_600_000L
+/**
+ * One hour in milliseconds. The draw and booking times are shown this much later than stored.
+ *
+ * @author Uchenna Ibeziako
+ */
+private const val oneHourMs = 3_600_000L
 
+/**
+ * Lottery information screen for owners, entrants, winners and admins.
+ *
+ * Shows a live countdown (to the opening, the draw, or the booking deadline depending on the
+ * lottery state), the dates, capacity, entry and waitlist counts, the offered dates calendar and the
+ * participating campsites. Owners can add or remove campsites, view participants and winners and
+ * edit the lottery. Entrants join or leave here; winners respond and book from here.
+ *
+ * The countdown uses the phone's own clock (`System.currentTimeMillis()`), so a wrong emulator
+ * clock or timezone moves the countdown.
+ *
+ * Test tags: `lotteryDatesLegend`, `toggleAddCampsitesToLotteryButton`,
+ * `confirmAddCampsitesToLotteryButton`, `addCampsitesStatusText`, `viewParticipantsButton`,
+ * `seeWinnersButton`, `lotteryNotOpenText`, `deleteLotteryWarningDialog`,
+ * `confirmDeleteLotteryButton`, `cancelDeleteLotteryButton`.
+ *
+ * @param navController used for navigation and the bars
+ * @param lotteryId id of the lottery to show
+ * @param userViewModel the signed-in user, used to decide owner/entrant/admin behaviour
+ * @param onEditLottery called with the lottery when the owner chooses to edit it
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun LotteryDetailsScreen(
     navController: NavController,
@@ -93,8 +120,9 @@ fun LotteryDetailsScreen(
     }
 
     val current = lottery
-    val effectiveLotteryEnd = if (current != null) current.endTimeLottery + ONE_HOUR_MS else 0L
-    val effectiveBookingEnd = if (current != null) current.endTimeBooking + ONE_HOUR_MS else 0L
+    // draw and booking times are shown one hour after the stored value (see oneHourMs)
+    val effectiveLotteryEnd = if (current != null) current.endTimeLottery + oneHourMs else 0L
+    val effectiveBookingEnd = if (current != null) current.endTimeBooking + oneHourMs else 0L
 
     val participating = remember(current, refreshTrigger) {
         if (current == null) emptyList() else {
@@ -236,6 +264,7 @@ fun LotteryDetailsScreen(
                     )
                     Spacer(Modifier.height(8.dp))
 
+                    // the moment the countdown is heading towards
                     val targetTime = when {
                         notOpenYet -> current.startTime
                         !drawPassed -> effectiveLotteryEnd
@@ -609,6 +638,11 @@ fun LotteryDetailsScreen(
     }
 }
 
+/**
+ * Formats a number of milliseconds as `Xd Xh Xm Xs` (days left out when zero).
+ *
+ * @author Uchenna Ibeziako
+ */
 private fun formatRemaining(millisLeft: Long): String {
     val totalSecs = millisLeft / 1000
     val days = totalSecs / 86400
@@ -618,6 +652,20 @@ private fun formatRemaining(millisLeft: Long): String {
     return if (days > 0) "${days}d ${hours}h ${mins}m ${secs}s" else "${hours}h ${mins}m ${secs}s"
 }
 
+/**
+ * Dialog with tabs listing people (participants or winners), optionally with a Message button.
+ *
+ * Test tags: `nameListDialog`, `dialogTab_<label>`, `nameListItem_<index>`, `nameListClose`.
+ *
+ * @param title dialog title
+ * @param tabs tab labels
+ * @param emptyTexts text shown for each tab when it has nobody
+ * @param loadTabUsers loads (userId, note) pairs for a tab and hands them to the callback
+ * @param onDismiss called when the dialog closes
+ * @param onOpenConversation called with a conversation id after Message is pressed
+ * @param messageTabs tab indexes that show the Message button
+ * @author Uchenna Ibeziako
+ */
 @Composable
 private fun TabbedNameListDialog(
     title: String,

@@ -58,6 +58,33 @@ import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 import com.example.syntax_camping.screens.tabs.AdminBottomBar
 
+
+/**
+ * Details page for one campsite, used by users, owners (`update = true`) and admins.
+ *
+ * Shows photos, rating, tags, location (the owner's label if there is one; tapping it always opens
+ * the real address in Google Maps), rules and cancellation policy links, description, lottery status
+ * and booking button, the offered-dates calendar, the reviews list (leave, edit, delete; admins can
+ * delete any) and the QR code. Owners also get update-campsite, view-reservations and lottery buttons.
+ *
+ * Test tags: `Rating`, `ratingSummaryText`, `campsiteDetailsTags`, `campsiteLocationLink`,
+ * `viewReservationsButton`, `learnMoreLotteryLink`, `bookCampsiteButton`, `addLottery`,
+ * `editLotteryButton`, `thankYouRatingText`, `campsite_name_input`, `reviewTextInput`,
+ * `submitRatingButton`, `cancelReviewButton`, `ratingErrorText`, `openRatingPrompt`,
+ * `noReviewsText`, `reviewCard_<userId>`, `reviewerName_<userId>`, `reviewDate_<userId>`,
+ * `reviewStars_<userId>`, `reviewText_<userId>`, `editRatingPrompt`, `deleteReviewButton`,
+ * `noAvailableDatesText`, `ratingPopup`, `ratingPopupOk`, `deleteReviewDialog`,
+ * `confirmDeleteReviewButton`, `cancelDeleteReviewButton`.
+ *
+ * @param navController used for the bars and navigation
+ * @param campsiteID id of the campsite to show
+ * @param userViewModel the signed-in user (also tells whether admin mode is on)
+ * @param update true when opened from the owner's side
+ * @param onEditCampsite called with the campsite when the owner presses "Update Campsite"
+ * @param onEditLottery called with the campsite when the owner presses "Add Lottery"
+ * @param onEditExistingLottery called with the lottery when the owner presses "Edit Lottery"
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CampsiteDetailsScreen(
     navController: NavController,
@@ -68,7 +95,12 @@ fun CampsiteDetailsScreen(
     onEditLottery: ((Campsite?) -> Unit)? = null,
     onEditExistingLottery: ((Lottery) -> Unit)? = null
 ) {
-    val allCampsites = CampsiteRepository.getCampsites()
+    // bumped once the cache has been refreshed, so the screen re-reads the newest campsite (and its lotteryId)
+    var cacheVersion by remember { mutableIntStateOf(0) }
+    LaunchedEffect(campsiteID) {
+        CampsiteRepository.refreshCampsiteCache { cacheVersion++ }
+    }
+    val allCampsites = remember(cacheVersion) { CampsiteRepository.getCampsites() }
     val campsite = allCampsites.find { it.documentId == campsiteID }
     val campsiteCarousel = remember(campsite) { PhotoCarousel(campsite?.images ?: emptyList()) }
     val scrollState = rememberScrollState()
@@ -241,7 +273,7 @@ fun CampsiteDetailsScreen(
                             .weight(1f)
                             .padding(end = 8.dp)
                     ) {
-                        // Tapping the location opens it in Google Maps
+                        // Tapping the location opens it in Google Maps (always the REAL address)
                         Row(
                             modifier = Modifier
                                 .testTag("campsiteLocationLink")
@@ -263,7 +295,7 @@ fun CampsiteDetailsScreen(
                                 tint = Color.Unspecified,
                             )
                             Text(
-                                text = " ${campsite.location}",
+                                text = " ${campsite.displayLocation}",   // CHANGED: shows the label if there is one
                                 fontSize = 16.sp,
                                 color = Color(0xFF3E6B68),
                                 textDecoration = TextDecoration.Underline,

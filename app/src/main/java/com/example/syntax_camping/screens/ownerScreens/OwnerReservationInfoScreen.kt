@@ -46,7 +46,20 @@ import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 
-/** Owner view of one reservation: shows the booking person and lets the owner cancel it with a reason. */
+/**
+ * Owner view of one reservation: shows the booking person and lets the owner cancel it with a reason.
+ *
+ * A cancelled reservation is kept with status `cancelled`, the reason and who cancelled it.
+ *
+ * Test tags: `ownerReservationInfoScreen`, `ownerReservationInfoLoading`,
+ * `ownerReservationInfoNotFound`, `ownerReservationInfoName`, `ownerReservationInfoMenu`,
+ * `ownerCancelReservationMenuItem`, `ownerCancelDialog`, `ownerCancelReasonInput`,
+ * `ownerConfirmCancel`, `ownerDismissCancel`.
+ *
+ * @param navController used for the bars and to go back after cancelling
+ * @param reservationId id of the reservation to show
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun OwnerReservationInfoScreen(navController: NavController, reservationId: String) {
     val context = LocalContext.current
@@ -239,6 +252,11 @@ fun OwnerReservationInfoScreen(navController: NavController, reservationId: Stri
     }
 }
 
+/**
+ * A small grey label with its value underneath.
+ *
+ * @author Uchenna Ibeziako
+ */
 @Composable
 private fun InfoLine(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

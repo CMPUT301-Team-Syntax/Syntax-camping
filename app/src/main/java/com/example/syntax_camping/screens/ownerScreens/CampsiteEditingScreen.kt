@@ -92,6 +92,7 @@ fun CampsiteEditingScreen(navController: NavController, userViewModel: UserViewM
     var intNewMaxOcc: Int?
     var newCampName by remember { mutableStateOf("") }
     var newCampLocation by remember { mutableStateOf("") }
+    var newCampLocationLabel by remember { mutableStateOf("") }   // ADDED: what users see (optional)
     var newCampDescription by remember { mutableStateOf("") }
     var newMaxOcc by remember {mutableStateOf("")}
     val newTags = remember {mutableStateListOf<String>()}
@@ -149,6 +150,7 @@ fun CampsiteEditingScreen(navController: NavController, userViewModel: UserViewM
         //If a campsite already ecxists
         else{
             newCampLocation  = campsite.location
+            newCampLocationLabel = campsite.locationLabel   // ADDED
             locationDisplay = newCampLocation
             newCampName = campsite.name
             nameDisplay = campsite.name
@@ -305,6 +307,19 @@ fun CampsiteEditingScreen(navController: NavController, userViewModel: UserViewM
                         }
                     }
                 }
+
+                // ADDED: optional label that users see instead of the real address
+                OutlinedTextField(
+                    value = newCampLocationLabel,
+                    onValueChange = { newCampLocationLabel = it },
+                    label = { Text("Location label users see (optional)") },
+                    supportingText = { Text("Tapping it still opens the real address above in Google Maps") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .testTag("campsiteLocationLabelInput")
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(
@@ -637,6 +652,7 @@ fun CampsiteEditingScreen(navController: NavController, userViewModel: UserViewM
                                                         images = imageUrls.toMutableList()
                                                     )
                                                     newCampsite.updateCoordinates(newLat, newLng)
+                                                    newCampsite.updateLocationLabel(newCampLocationLabel)   // ADDED
                                                     newCampsite.updateDateManager(
                                                         buildCampsiteDates(null, datesForMode(pickMode, pickedDates), intNewMaxOcc)
                                                     )
@@ -720,6 +736,7 @@ fun CampsiteEditingScreen(navController: NavController, userViewModel: UserViewM
                                                 campsite.updateName(newCampName)
                                                 campsite.updateLocation(newCampLocation)
                                                 campsite.updateCoordinates(newLat, newLng)
+                                                campsite.updateLocationLabel(newCampLocationLabel)   // ADDED
                                                 campsite.updateDescription(newCampDescription)
                                                 campsite.updateMaxOcc(intNewMaxOcc!!)
                                                 campsite.updateTag(newTags.toMutableList())

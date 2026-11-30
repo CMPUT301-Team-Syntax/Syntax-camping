@@ -54,6 +54,24 @@ import com.example.syntax_camping.ui.components.PromptCsvDownload
 import androidx.compose.material3.Button
 import android.net.Uri
 
+/**
+ * One reservation, seen by the person who booked it.
+ *
+ * Shows the campsite card, booking name, status, guests, dates and a calendar. The menu opens the CSV
+ * and, for a reservation that is still active, cancels it with a required reason and offers the
+ * cancellation CSV. A "Message owner" button opens a conversation with the campsite's owner.
+ *
+ * Test tags: `reservationInfoScreen`, `reservationInfoLoading`, `reservationInfoNotFound`,
+ * `reservationInfoTitle`, `reservationInfoMenu`, `viewReservationCsvMenuItem`,
+ * `cancelReservationMenuItem`, `reservationInfoBookingName`, `reservationInfoStatus`,
+ * `reservationInfoCancelledBy`, `reservationInfoReason`, `reservationInfoGuests`,
+ * `reservationInfoDates`, `cancelReservationDialog`, `cancelReasonInput`,
+ * `confirmCancelReservation`, `dismissCancelReservation`, `cancelResultDialog`, `cancelResultOk`.
+ *
+ * @param navController used for the bars and navigation
+ * @param reservationId id of the reservation to show
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun ReservationInfoScreen(
     navController: NavController,
@@ -304,6 +322,11 @@ fun ReservationInfoScreen(
     }
 }
 
+/**
+ * A small grey label with its value underneath; [tag] is the test tag of the value.
+ *
+ * @author Uchenna Ibeziako
+ */
 @Composable
 private fun InfoLine(label: String, value: String, tag: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -312,6 +335,13 @@ private fun InfoLine(label: String, value: String, tag: String) {
     }
 }
 
+/**
+ * Button that finds the campsite's owner and opens a conversation with them.
+ *
+ * @param campsiteId campsite whose owner is messaged
+ * @param onOpenConversation called with the conversation id when it is ready
+ * @author Uchenna Ibeziako
+ */
 @Composable
 private fun MessageReservationOwnerButton(
     campsiteId: String,

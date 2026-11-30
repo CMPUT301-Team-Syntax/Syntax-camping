@@ -38,12 +38,31 @@ import com.example.syntax_camping.screens.tabs.TopBar
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+/**
+ * End of a reservation's last date in milliseconds (0 when it has no readable date). Dates are dd/MM/yy.
+ *
+ * @param r the reservation to read
+ * @author Uchenna Ibeziako
+ */
 private fun lastDateMillis(r: Reservation): Long {
     val last = r.datesReserved.lastOrNull() ?: return 0L
     return runCatching { SimpleDateFormat("dd/MM/yy", Locale.getDefault()).parse(last)?.time }
         .getOrNull() ?: 0L
 }
 
+/**
+ * "Past Reservations" screen: the user's finished reservations, most recent first.
+ *
+ * Tapping a card opens that reservation's details. Shows a spinner while loading and a message
+ * when there are none.
+ *
+ * Test tags: `pastReservationsScreen`, `pastReservationsLoading`, `noPastReservationsText`,
+ * `pastReservationCard_<id>`.
+ *
+ * @param navController used for the bars and to open a reservation
+ * @param userViewModel the signed-in user
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun PastReservationsScreen(
     navController: NavController,

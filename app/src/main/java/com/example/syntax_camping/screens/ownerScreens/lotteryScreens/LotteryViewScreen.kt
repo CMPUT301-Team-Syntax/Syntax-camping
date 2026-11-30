@@ -4,8 +4,34 @@ import com.example.syntax_camping.Campsite
 import com.example.syntax_camping.dataClasses.Lottery
 import com.example.syntax_camping.dataClasses.dateConverterToLong
 
-// The first date/time is the DRAW (the countdown ends there). The second is the LAST DAY TO BOOK
-// for winners and waitlisters. The lottery is open for entries from the moment it is created.
+/**
+ * Checks the lottery form and, when it is valid, creates (or updates) the lottery.
+ *
+ * The first date/time is the DRAW (the countdown ends there). The second is the LAST DAY TO BOOK for
+ * winners and waitlisters. The lottery is open for entries from the moment it is created.
+ * On success every selected campsite is linked to the lottery and receives the offered dates.
+ *
+ * @param editingLotteryId id of the lottery being edited, or null when creating a new one
+ * @param name lottery name
+ * @param drawDay day of the draw
+ * @param drawMonth month of the draw (1 to 12)
+ * @param drawYear year of the draw
+ * @param drawHour hour of the draw (0 to 23)
+ * @param drawMinute minute of the draw
+ * @param bookByDay day of the last time to book
+ * @param bookByMonth month of the last time to book
+ * @param bookByYear year of the last time to book
+ * @param bookByHour hour of the last time to book
+ * @param bookByMinute minute of the last time to book
+ * @param numWinnersText number of winners, as typed
+ * @param capacity capacity as typed; empty means unlimited
+ * @param selectedCampsites the campsites in the lottery
+ * @param lotteryDates the dates offered by the lottery (dd/MM/yy)
+ * @param ownerId the creating owner's id
+ * @param isJoinable true when other owners may add their campsites
+ * @return Pair(true, "") on success, or Pair(false, message) with what is wrong
+ * @author Uchenna Ibeziako
+ */
 fun validateAndCreateLottery(
     editingLotteryId: String? = null,
     name: String,
@@ -26,9 +52,7 @@ fun validateAndCreateLottery(
     ownerId: String = "",
     isJoinable: Boolean = false
 
-): Pair<Boolean, String>
-
-{
+): Pair<Boolean, String> {
     val myName = name.trim()
     val dDay = drawDay.toIntOrNull()
     val dMonth = drawMonth.toIntOrNull()
@@ -43,13 +67,14 @@ fun validateAndCreateLottery(
     val bMin = bookByMinute.toIntOrNull()
 
     val parsedWinners = numWinnersText.toIntOrNull()
-    val lotCapacity = if (capacity.isEmpty()){
-        null} else{
+    // an empty capacity box means "no limit"
+    val lotCapacity = if (capacity.isEmpty()) {
+        null
+    } else {
         capacity.toIntOrNull()
     }
 
-
-    if (myName.isEmpty()){
+    if (myName.isEmpty()) {
         return Pair(false, "No name given to lottery")
     }
     if (myName.length < 2) {
@@ -67,7 +92,7 @@ fun validateAndCreateLottery(
         return Pair(false, "Number of winners must be greater than 0")
     }
 
-    if (selectedCampsites.isEmpty()){
+    if (selectedCampsites.isEmpty()) {
         return Pair(false, "There are no campsites in the lottery")
     }
 

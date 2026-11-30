@@ -280,6 +280,7 @@ class ReservationRepository {
                                 updateLotteryId(
                                     campDoc.getString("lotteryId")?.takeIf { it.isNotBlank() }
                                 )
+                                updateLocationLabel(campDoc.getString("locationLabel") ?: "")   // ADDED
                                 updateDateManager(dateManager)
                             }
                         } else {

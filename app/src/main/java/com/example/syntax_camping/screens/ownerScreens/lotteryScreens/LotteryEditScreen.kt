@@ -47,6 +47,24 @@ import com.example.syntax_camping.dataClasses.DateRepository
 import com.example.syntax_camping.screens.CalenderVeiw
 
 
+/**
+ * Create or edit a lottery.
+ *
+ * Fields: name, draw date and time, last day and time to book, number of winners, capacity, offered
+ * dates, campsites in the lottery and whether other owners may join. Everything is validated and saved
+ * by [validateAndCreateLottery]; the screen closes on success and shows the error text otherwise.
+ *
+ * Test tags: `lotteryName`, `lotteryStartDay`, `lotteryStartMonth`, `lotteryStartYear`,
+ * `lotteryStartHour`, `lotteryStartMinute`, `lotteryFinalDay`, `lotteryFinalMonth`,
+ * `lotteryFinalYear`, `lotteryFinalHour`, `lotteryFinalMinute`, `lotteryWinners`,
+ * `lotteryDatesSummary`, `isJoinableRow`, `isJoinableCheckbox`.
+ *
+ * @param navController used for the bars and to go back after saving
+ * @param userViewModel the signed-in owner
+ * @param editingLottery the lottery being edited, or null to create a new one
+ * @param preselectedCampsite campsite added to a new lottery from the start
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun LotteryEditScreen(
     navController: NavController,

@@ -23,8 +23,22 @@ import com.example.syntax_camping.dataClasses.Lottery
 import java.text.SimpleDateFormat
 import java.util.Date
 
-private const val ONE_HOUR_MS = 3_600_000L
+/**
+ * One hour in milliseconds. The "must book by" time is shown this much later than stored.
+ *
+ * @author Uchenna Ibeziako
+ */
+private const val oneHourMs = 3_600_000L
 
+/**
+ * Card summarising one lottery: name, draw date, booking deadline, number of winners and days left.
+ *
+ * Test tags: `lotteryCard`.
+ *
+ * @param lottery the lottery to show
+ * @param onClick called when the card is tapped
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun LotteryCard(
     lottery: Lottery,
@@ -33,7 +47,7 @@ fun LotteryCard(
     // Format the timestamp for display
     val dateFormat = SimpleDateFormat("MMM dd, yyyy HH:mm", LocalLocale.current.platformLocale)
     val drawDateStr = dateFormat.format(lottery.getReadableLotteryEndTime())
-    val effectiveBookingEnd = lottery.endTimeBooking + ONE_HOUR_MS
+    val effectiveBookingEnd = lottery.endTimeBooking + oneHourMs
     val bookDateStr = dateFormat.format(Date(effectiveBookingEnd))
 
     // Calculate days left until the draw

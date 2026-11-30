@@ -33,6 +33,17 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 internal const val NOTIFICATIONS_ROUTE = "Notifications"
 internal val LocalHasUnreadNotifications = compositionLocalOf { false }
 
+/**
+ * Green top bar used on most screens: back button, QR scanner, messages and notifications bell
+ * (with an unread badge).
+ *
+ * Scanning a code that starts with `syntaxcamping:campsite:` opens that campsite's details.
+ * The notifications parts were written by Kaito.
+ *
+ * @param navController used for back, messages, notifications and the scanned campsite
+ * @author Uchenna Ibeziako
+ * @author Kaito
+ */
 @Composable
 fun TopBar(navController: NavController){
     val currentEntry by navController.currentBackStackEntryAsState()
