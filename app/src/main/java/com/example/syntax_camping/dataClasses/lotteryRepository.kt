@@ -281,16 +281,15 @@ class lotteryRepository {
 
         winnersCollection.document(userId).get()
             .addOnSuccessListener { directDoc ->
-                if (directDoc.exists()) { applyWinnerStatusUpdate(listOf(directDoc), userId, newStatus, pendingId, callback
-                    )
+                if (directDoc.exists()) {
+                    applyWinnerStatusUpdate(lotteryId, listOf(directDoc), userId, newStatus, pendingId, callback)
                 } else {
                     winnersCollection.whereEqualTo("userId", userId).get()
                         .addOnSuccessListener { querySnapshot ->
                             if (querySnapshot.isEmpty) {
                                 callback(false)
                             } else {
-                                applyWinnerStatusUpdate(querySnapshot.documents, userId, newStatus, pendingId, callback
-                                )
+                                applyWinnerStatusUpdate(lotteryId, querySnapshot.documents, userId, newStatus, pendingId, callback)
                             }
                         }
                         .addOnFailureListener { callback(false) }
@@ -299,9 +298,8 @@ class lotteryRepository {
             .addOnFailureListener { callback(false) }
     }
 
-    //a helper to update winner status to clear pendingConfirmations / entrantPendingEntryIds
-    //please edit as needed
     private fun applyWinnerStatusUpdate(
+        lotteryId: String,
         winnerDocs: List<com.google.firebase.firestore.DocumentSnapshot>,
         userId: String,
         newStatus: String,
@@ -332,7 +330,177 @@ class lotteryRepository {
         }
 
         batch.commit()
+            .addOnSuccessListener {
+                if (newStatus.equals("rejected", ignoreCase = true) ||
+                    newStatus.equals("cancelled", ignoreCase = true)
+                ) {
+                    promoteNextFromWaitlist(lotteryId) {
+                        // Still return true even if waitlist was empty
+                        callback(true)
+                    }
+                } else {
+                    callback(true)
+                }
+            }
+            .addOnFailureListener { callback(false) }
+    }
+
+    fun addToWaitlist(
+        lotteryId: String,
+        entry: LotteryEntry,
+        callback: (Boolean) -> Unit = {}
+    ) {
+        if (lotteryId.isBlank() || entry.userId.isBlank()) {
+            callback(false)
+            return
+        }
+
+        val data = mapOf(
+            "userId" to entry.userId,
+            "joinedTimestamp" to entry.joined,
+            "status" to "waiting"
+        )
+
+        db.collection("lotteries")
+            .document(lotteryId)
+            .collection("waitlist")
+            .document(entry.userId)
+            .set(data)
             .addOnSuccessListener { callback(true) }
+            .addOnFailureListener { callback(false) }
+    }
+
+    fun removeFromWaitlist(
+        lotteryId: String,
+        userId: String,
+        callback: (Boolean) -> Unit = {}
+    ) {
+        if (lotteryId.isBlank() || userId.isBlank()) {
+            callback(false)
+            return
+        }
+
+        val waitlistCollection = db.collection("lotteries")
+            .document(lotteryId)
+            .collection("waitlist")
+
+        waitlistCollection.document(userId).delete()
+            .addOnSuccessListener {
+                waitlistCollection.whereEqualTo("userId", userId).get()
+                    .addOnSuccessListener { snap ->
+                        if (snap.isEmpty) {
+                            callback(true)
+                        } else {
+                            val batch = db.batch()
+                            snap.documents.forEach { batch.delete(it.reference) }
+                            batch.commit()
+                                .addOnSuccessListener { callback(true) }
+                                .addOnFailureListener { callback(false) }
+                        }
+                    }
+                    .addOnFailureListener { callback(true) }
+            }
+            .addOnFailureListener { callback(false) }
+    }
+
+    fun promoteNextFromWaitlist(
+        lotteryId: String,
+        callback: (Boolean) -> Unit = {}
+    ) {
+        if (lotteryId.isBlank()) {
+            callback(false)
+            return
+        }
+
+        val lotteryRef = db.collection("lotteries").document(lotteryId)
+        lotteryRef.get()
+            .addOnSuccessListener { lotteryDoc ->
+                val endTimeBooking = lotteryDoc.getLong("endTimeBooking") ?: 0L
+                val lotteryName = lotteryDoc.getString("name") ?: "Lottery"
+
+                lotteryRef.collection("waitlist").get()
+                    .addOnSuccessListener { waitlistSnap ->
+                        val nextDoc = waitlistSnap.documents
+                            .filter {
+                                val uid = it.getString("userId") ?: it.id
+                                val st = it.getString("status") ?: ""
+                                uid.isNotBlank() && (st.isBlank() || st == "waiting")
+                            }
+                            .minByOrNull {
+                                it.getTimestamp("joinedTimestamp")?.toDate()?.time ?: Long.MAX_VALUE
+                            }
+
+                        if (nextDoc == null) {
+                            callback(false)
+                            return@addOnSuccessListener
+                        }
+
+                        val promotedUserId = (nextDoc.getString("userId") ?: nextDoc.id).trim()
+                        val nowMillis = System.currentTimeMillis()
+                        val confirmationRef = db.collection("pendingConfirmations").document()
+                        val confirmationId = confirmationRef.id
+
+                        val batch = db.batch()
+
+                        // 1. Add promoted user to winners subcollection
+                        val winnerRef = lotteryRef.collection("winners").document(promotedUserId)
+                        batch.set(
+                            winnerRef,
+                            mapOf(
+                                "userId" to promotedUserId,
+                                "status" to "pending",
+                                "confirmationId" to confirmationId,
+                                "selectionTimestamp" to nowMillis,
+                                "responseDeadline" to endTimeBooking
+                            )
+                        )
+
+                        // 2. Create pending confirmation doc (matches UserViewModel.announceWins flow)
+                        batch.set(
+                            confirmationRef,
+                            mapOf(
+                                "lotteryId" to lotteryId,
+                                "userId" to promotedUserId,
+                                "status" to "pending",
+                                "createdAt" to nowMillis
+                            )
+                        )
+
+                        // 3. Attach pending confirmation to promoted user's entrantData
+                        val entrantRef = db.collection("entrantData").document(promotedUserId)
+                        batch.set(
+                            entrantRef,
+                            mapOf("entrantPendingEntryIds" to FieldValue.arrayUnion(confirmationId)),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+
+                        // 4. Remove promoted user from waitlist
+                        batch.delete(nextDoc.reference)
+
+                        // 5. Notify promoted user
+                        val notifRef = db.collection("users")
+                            .document(promotedUserId)
+                            .collection("notifications")
+                            .document("waitlist_promoted_$lotteryId")
+                        batch.set(
+                            notifRef,
+                            mapOf(
+                                "type" to "lottery_win",
+                                "title" to "Spot Opened Up!",
+                                "body" to "A winner declined for \"$lotteryName\". You moved off the waitlist—confirm your booking now!",
+                                "lotteryId" to lotteryId,
+                                "confirmationId" to confirmationId,
+                                "read" to false,
+                                "createdAt" to nowMillis
+                            )
+                        )
+
+                        batch.commit()
+                            .addOnSuccessListener { callback(true) }
+                            .addOnFailureListener { callback(false) }
+                    }
+                    .addOnFailureListener { callback(false) }
+            }
             .addOnFailureListener { callback(false) }
     }
 
