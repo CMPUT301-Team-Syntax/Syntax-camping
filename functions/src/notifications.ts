@@ -29,7 +29,7 @@ export async function sendPushToUser(
             ? createHash("sha256").update(JSON.stringify([userId, eventKey])).digest("hex")
             : db.collection("_").doc().id;
 
-    // 1. Save a persistent copy to Firestore so the user's in-app inbox sees it even if the app was closed
+    //  Save  to Firestore
     const storePromise = userRef.collection("notifications").doc(notifId).create({
         title,
         message: body,
