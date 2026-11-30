@@ -42,6 +42,26 @@ import com.example.syntax_camping.dataClasses.lotteryRepository
 import com.example.syntax_camping.screens.CampsiteThumbnail
 import com.example.syntax_camping.screens.Rating
 
+/**
+ * Owner version of the campsite card with the owner's three-dot menu.
+ *
+ * Shows the owner's location label when there is one. The menu offers update, delete (with its own
+ * confirmation unless [onDeleteClick] is given), view lotteries, and lottery actions when supplied.
+ *
+ * Test tags: `campsiteCardOwner_<id>`, `connectedCampsiteMenu_<id>`, `deleteCampsiteMenuItem_<id>`,
+ * `removeCampsiteFromLotteryItem`, `updateLotteryMenuItem`, `Rating`.
+ *
+ * @param campsite the campsite to show
+ * @param onClick called when the card is tapped
+ * @param onUpdateClick shows "Update Campsite" when not null
+ * @param onDeleteClick replaces the built-in delete dialog when not null
+ * @param actorUserId id of the user doing the delete, passed to the delete repository
+ * @param onDeleteSuccess called after the built-in delete succeeds
+ * @param onViewLotClick called with the lottery id from "View Lotteries"
+ * @param onRemoveFromLotteryClick shows "Remove Campsite from Lottery" when not null
+ * @param onUpdateLotteryClick shows "Update Lottery" when not null
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CampsiteCardOwner(
     campsite: Campsite,
@@ -111,7 +131,7 @@ fun CampsiteCardOwner(
                         tint = Color.Black
                     )
                     Text(
-                        text = campsite.location,
+                        text = campsite.displayLocation,
                         fontSize = 12.sp,
                         color = Color.Black
                     )
@@ -270,5 +290,10 @@ fun CampsiteCardOwner(
     }
 }
 
+/**
+ * Whole days from now until [timeMillis], never below zero.
+ *
+ * @author Uchenna Ibeziako
+ */
 private fun daysUntil(timeMillis: Long): Long =
     ((timeMillis - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)

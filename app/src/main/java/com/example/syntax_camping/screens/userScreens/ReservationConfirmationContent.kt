@@ -1,4 +1,4 @@
-package com.example.syntax_camping.UserScreens
+package com.example.syntax_camping.screens.userScreens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +20,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.syntax_camping.R
+import com.example.syntax_camping.UserScreens.CampsiteRulesLink
+import com.example.syntax_camping.UserScreens.CancellationPolicyLink
 
+/**
+ * Last step of booking: links to the campsite rules and cancellation policy, the "I have read the
+ * rules" checkbox and the Confirm button.
+ *
+ * The button is only enabled once the rules are acknowledged, a booking name is entered and nothing
+ * is being submitted.
+ *
+ * Test tags: `agreeRulesCheckbox`, `confirmReservationButton`.
+ *
+ * @param navController used by the rules and policy links
+ * @param acknowledged true when the checkbox is ticked
+ * @param onAcknowledgementChange called when the checkbox is toggled
+ * @param bookingNameEntered true when a booking name has been typed
+ * @param submitting true while the booking is being saved
+ * @param onConfirm called when Confirm is pressed
+ * @author Uchenna Ibeziako
+ */
 @Composable
 internal fun ReservationConfirmationControls(
     navController: NavController,
@@ -58,6 +77,16 @@ internal fun ReservationConfirmationControls(
     }
 }
 
+/**
+ * The "reservation confirmed" content: campsite name, check-in and check-out dates and a button to
+ * the user's reservations.
+ *
+ * @param campsiteName name of the booked campsite
+ * @param checkIn check-in date text
+ * @param checkOut check-out date text
+ * @param onReservations called when the "view reservations" button is pressed
+ * @author Uchenna Ibeziako
+ */
 @Composable
 internal fun ReservationConfirmedContent(
     campsiteName: String,

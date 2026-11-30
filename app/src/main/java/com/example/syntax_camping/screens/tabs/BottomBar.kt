@@ -13,20 +13,39 @@ import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavController
 import com.example.syntax_camping.R
 
-// The blueprint for user bottom bar
-enum class BottomTab(//can replicate for campsite owner, just change the navigations as per campsite owner navhost names and routes
+/**
+ * Blueprint for the user bottom bar.
+ *
+ * Can be copied for the campsite owner by changing the routes to the owner's nav host names.
+ *
+ * @property route the navigation route the tab opens
+ * @property iconUnselected icon shown when the tab is not selected
+ * @property iconSelected icon shown when the tab is selected
+ * @author Uchenna Ibeziako
+ */
+enum class BottomTab(
     val route: String,
     @DrawableRes val iconUnselected: Int,
     @DrawableRes val iconSelected: Int
 ) {
     Search("Search", R.drawable.ic_search, R.drawable.search_tapped),
     Reservations("Reservations", R.drawable.reservations, R.drawable.reservations),
-    CampsitesHome("CampsiteOwnerHome", R.drawable.home, R.drawable.home_selected ),
-    Profile("Profile", R.drawable.account, R.drawable.account_tapped),                     // Add a tapped version here if you make one
+    CampsitesHome("CampsiteOwnerHome", R.drawable.home, R.drawable.home_selected),
+    Profile("Profile", R.drawable.account, R.drawable.account_tapped),   // add a tapped version here if you make one
     Settings("Settings", R.drawable.ic_settings, R.drawable.settings_tapped),
 }
 
-
+/**
+ * The bottom bar shown to normal users.
+ *
+ * Test tags: `tab_<tabName in lower case>`, for example `tab_search`, `tab_reservations`,
+ * `tab_campsiteshome`, `tab_profile`, `tab_settings`.
+ *
+ * @param navController used to switch tabs
+ * @param currentRoute the route of the open screen; its tab is shown as selected
+ * @param backgroundColor colour of the bar
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CustomBottomBar(
     navController: NavController,
@@ -37,11 +56,11 @@ fun CustomBottomBar(
         containerColor = backgroundColor
     ) {
 
-        BottomTab.entries.forEach { tab -> //here it uses the bottom bar enum made atop
+        BottomTab.entries.forEach { tab ->   // one item per tab in the enum above
             val isSelected = currentRoute == tab.route
 
             NavigationBarItem(
-                //this is becasue i made two states in the figma mockup, may be unnecessary if campsite owner icons don't change colour when tapped to go to the screens
+                // two icon states exist in the Figma mockup; may be unnecessary if owner icons don't change colour when tapped
                 modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
                 selected = isSelected,
                 onClick = {
@@ -60,8 +79,8 @@ fun CustomBottomBar(
                 },
 
                 colors = NavigationBarItemDefaults.colors(
-                    // Optional: changes the color of the bubble behind the active icon
-                    indicatorColor = Color.White.copy(alpha = 0.2f)//for some reason the tap on click kept having a white colour
+                    // changes the colour of the bubble behind the active icon
+                    indicatorColor = Color.White.copy(alpha = 0.2f)   // the tap kept showing a solid white otherwise
                 )
             )
         }

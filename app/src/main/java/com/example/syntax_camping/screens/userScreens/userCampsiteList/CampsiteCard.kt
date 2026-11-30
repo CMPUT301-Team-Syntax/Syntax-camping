@@ -40,6 +40,18 @@ import com.example.syntax_camping.dataClasses.lotteryRepository
 import com.example.syntax_camping.screens.CampsiteThumbnail
 import com.example.syntax_camping.screens.Rating
 
+/**
+ * Campsite card shown in the search list and map.
+ *
+ * Shows thumbnail, name, location (the owner's label when there is one), tags, capacity, how many
+ * people are waiting in the lottery, days left and the rating.
+ *
+ * Test tags: `campsiteCard_<id>`, `campsiteTags_<id>`, `Rating`.
+ *
+ * @param campsite the campsite to show
+ * @param onClick called when the card is tapped
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CampsiteCard(campsite: Campsite, onClick: () -> Unit) {
     val lotteryId = campsite.lotteryId?.takeIf { it.isNotBlank() }
@@ -106,7 +118,7 @@ fun CampsiteCard(campsite: Campsite, onClick: () -> Unit) {
                         tint = Color.Black
                     )
                     Text(
-                        text = campsite.location,
+                        text = campsite.displayLocation,
                         fontSize = 12.sp,
                         color = Color.Black
                     )

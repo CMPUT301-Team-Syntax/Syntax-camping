@@ -115,7 +115,7 @@ fun ProfileScreen(navController: NavController, userViewModel: UserViewModel, mo
                         )
 
                         Text(
-                            text = " Gmail " + userViewModel.currentUser?.email,
+                            text = " Gmail: " + userViewModel.currentUser?.email,
                             fontSize = 12.sp,
                             color = Color.DarkGray
                         )
@@ -138,14 +138,6 @@ fun ProfileScreen(navController: NavController, userViewModel: UserViewModel, mo
                 }
             )
             ListItem(
-                headlineContent = { Text(text = "Security and Sign in") },
-                modifier = Modifier.clickable { }
-            )
-            ListItem(
-                headlineContent = { Text(text = "Change Preferences") },
-                modifier = Modifier.clickable { }
-            )
-            ListItem(
                 headlineContent = { Text(text = "View Reservation history") },
                 modifier = Modifier.clickable {navController.navigate("PastReservations") }
             )
@@ -160,10 +152,6 @@ fun ProfileScreen(navController: NavController, userViewModel: UserViewModel, mo
                 modifier = Modifier.clickable {
                     showDeleteDialog = true
                 }
-            )
-            ListItem(
-                headlineContent = { Text(text = "Contact Customer Support") },
-                modifier = Modifier.clickable { }
             )
         }
 

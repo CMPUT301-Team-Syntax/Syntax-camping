@@ -37,19 +37,38 @@ import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.dataClasses.ReservationRepository
 import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
+import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.screens.tabs.TopBar
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+/**
+ * Start of a reservation's first date in milliseconds (0 when it has no readable date). Dates are dd/MM/yy.
+ *
+ * @author Uchenna Ibeziako
+ */
 private fun firstDateMillis(r: Reservation): Long {
     val first = r.datesReserved.firstOrNull() ?: return 0L
     return runCatching { SimpleDateFormat("dd/MM/yy", Locale.getDefault()).parse(first)?.time }
         .getOrNull() ?: 0L
 }
 
-/** Owner view: every reservation of one campsite, as cards titled with the booking person's name. */
+/**
+ * Owner view: every reservation of one campsite, as cards titled with the booking person's name.
+ *
+ * Shows a calendar of booked dates, then Active, Past and Cancelled sections.
+ *
+ * Test tags: `ownerReservationsScreen`, `ownerReservationsLoading`, `ownerReservationsNotFound`,
+ * `ownerReservationsTitle`, `ownerNoActive`, `ownerNoPast`, `ownerNoCancelled`.
+ *
+ * @param navController used for the bars and to open one reservation
+ * @param campsiteId id of the campsite whose reservations are listed
+ * @param userViewModel tells whether admin mode is on, so the right bottom bar is shown
+ * @author Uchenna Ibeziako
+ */
 @Composable
-fun OwnerReservationsScreen(navController: NavController, campsiteId: String) {
+fun OwnerReservationsScreen(navController: NavController, campsiteId: String, userViewModel: UserViewModel) {
     val repo = remember { ReservationRepository() }
     var campsite by remember(campsiteId) {
         mutableStateOf<Campsite?>(CampsiteRepository.getCampsites().find { it.documentId == campsiteId })
@@ -93,11 +112,19 @@ fun OwnerReservationsScreen(navController: NavController, campsiteId: String) {
         containerColor = Color.White,
         topBar = { TopBar(navController) },
         bottomBar = {
-            CustomBottomBar(
-                navController = navController,
-                currentRoute = "CampsiteOwnerHome",
-                backgroundColor = Color(0xFF3E6B68)
-            )
+            // admins keep the admin bottom bar, everyone else gets the normal one
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(
+                    navController = navController,
+                    currentRoute = "adminBrowseCampsites"
+                )
+            } else {
+                CustomBottomBar(
+                    navController = navController,
+                    currentRoute = "CampsiteOwnerHome",
+                    backgroundColor = Color(0xFF3E6B68)
+                )
+            }
         }
     ) { innerPadding ->
         when {
@@ -149,6 +176,11 @@ fun OwnerReservationsScreen(navController: NavController, campsiteId: String) {
     }
 }
 
+/**
+ * Adds a titled section of reservation cards, or "None." when the list is empty.
+ *
+ * @author Uchenna Ibeziako
+ */
 private fun androidx.compose.foundation.lazy.LazyListScope.reservationSection(
     title: String,
     list: List<Reservation>,
@@ -165,6 +197,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reservationSection(
     }
 }
 
+/**
+ * Bold heading for a section of the list.
+ *
+ * @author Uchenna Ibeziako
+ */
 @Composable
 private fun SectionTitle(text: String) {
     Text(
@@ -175,7 +212,12 @@ private fun SectionTitle(text: String) {
     )
 }
 
-/** Titled with the person who booked, not the campsite. */
+/**
+ * Reservation card titled with the person who booked, not the campsite.
+ *
+ * Test tags: `ownerReservationCard_<id>`, `ownerReservationName_<id>`.
+ * @author Uchenna Ibeziako
+ */
 @Composable
 private fun OwnerReservationCard(r: Reservation, onClick: () -> Unit) {
     val cancelled = r.status.trim().equals("cancelled", true) || r.status.trim().equals("rejected", true)

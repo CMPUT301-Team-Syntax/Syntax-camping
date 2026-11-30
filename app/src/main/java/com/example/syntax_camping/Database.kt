@@ -650,6 +650,7 @@ class Database {
                 mapOf(
                     "name" to campsite.name,
                     "location" to campsite.location,
+                    "locationLabel" to campsite.locationLabel,
                     "latitude" to campsite.latitude,
                     "longitude" to campsite.longitude,
                     "description" to campsite.description,
@@ -686,6 +687,7 @@ class Database {
                 mapOf(
                     "name" to campsite.name,
                     "location" to campsite.location,
+                    "locationLabel" to campsite.locationLabel,
                     "latitude" to campsite.latitude,
                     "longitude" to campsite.longitude,
                     "description" to campsite.description,
