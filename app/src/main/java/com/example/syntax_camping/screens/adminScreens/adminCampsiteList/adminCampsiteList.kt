@@ -10,6 +10,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.syntax_camping.Campsite
 
+/**
+ * Scrollable list of campsites for the admin, one [CampsiteCardAdmin] per campsite.
+ *
+ * Every callback receives the id of the campsite that was acted on. A callback that is null
+ * leaves that menu action without an effect (the delete item is hidden entirely).
+ *
+ * @param campsiteList the campsites to show
+ * @param onItemClick called with the campsite id when a card is tapped
+ * @param onViewLogsClick called with the campsite id from "View logs"
+ * @param onViewOwnerProfileClick called with the campsite id from "View owner profile"
+ * @param onViewNotificationsClick called with the campsite id from "View notifications"
+ * @param onDeleteClick called with the campsite id from "Delete Campsite"
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CampsiteListScreenAdmin(
     campsiteList: List<Campsite>,
@@ -28,10 +42,11 @@ fun CampsiteListScreenAdmin(
             CampsiteCardAdmin(
                 campsite = camp,
                 onClick = { onItemClick(camp.documentId) },
-                onViewLogsClick = onViewLogsClick?.let { cb -> { cb(camp.documentId) } },
-                onViewOwnerProfileClick = onViewOwnerProfileClick?.let { cb -> { cb(camp.documentId) } },
-                onViewNotificationsClick = onViewNotificationsClick?.let { cb -> { cb(camp.documentId) } },
-                onDeleteClick = onDeleteClick?.let { cb -> { cb(camp.documentId) } }
+                // each callback is bound to this campsite's id, or stays null when not supplied
+                onViewLogsClick = onViewLogsClick?.let { callback -> { callback(camp.documentId) } },
+                onViewOwnerProfileClick = onViewOwnerProfileClick?.let { callback -> { callback(camp.documentId) } },
+                onViewNotificationsClick = onViewNotificationsClick?.let { callback -> { callback(camp.documentId) } },
+                onDeleteClick = onDeleteClick?.let { callback -> { callback(camp.documentId) } }
             )
         }
     }

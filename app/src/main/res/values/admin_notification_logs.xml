@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Labels and status messages for admin sign-in and notification logs. -->
 <resources>
     <string name="admin_sign_in">Admin sign-in</string>
     <string name="admin_sign_out">Sign out as admin</string>

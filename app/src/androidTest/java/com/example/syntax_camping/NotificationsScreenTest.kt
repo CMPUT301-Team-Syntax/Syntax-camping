@@ -1,3 +1,5 @@
+/* Contains Compose tests for the local notification inbox, unread indicator, and dismissible banner. */
+
 package com.example.syntax_camping
 /*
 import android.content.Context
@@ -39,6 +41,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+/**
+ * Contains Compose tests for the local notification inbox, unread indicator, and dismissible banner.
+ *
+ * @author Zelin Zeng
+ */
 class NotificationsScreenTest {
     @get:Rule
     val compose = createComposeRule()

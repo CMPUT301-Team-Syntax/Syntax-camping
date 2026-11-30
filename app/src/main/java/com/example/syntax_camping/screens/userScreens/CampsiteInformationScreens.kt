@@ -1,3 +1,5 @@
+/* Provides the campsite rules and cancellation policy pages and their navigation links. */
+
 package com.example.syntax_camping.UserScreens
 
 import androidx.annotation.StringRes

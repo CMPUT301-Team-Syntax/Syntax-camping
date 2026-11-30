@@ -31,7 +31,23 @@ import com.example.syntax_camping.dataClasses.PendingConfirmation
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/** Winner's side of the lottery info screen. status = their winner status ("pending", "confirmed", "rejected") or null if not a winner. */
+/**
+ * Winner's side of the lottery info screen.
+ *
+ * Shows a banner and the win popup where the winner accepts or declines their spot. Once accepted
+ * (remembered on the phone) they pick one campsite and book before the window closes. Draws nothing
+ * when the user is not a winner.
+ *
+ * Test tags: `winnerBanner`, `respondToWinButton`, `winDialog`, `winAcceptButton`,
+ * `winDeclineButton`, `declineConfirmDialog`, `confirmDeclineButton`, `keepSpotButton`.
+ *
+ * @param lottery the lottery that was won
+ * @param userId the signed-in user's id
+ * @param status winner status ("pending", "confirmed", "rejected") or null if not a winner
+ * @param windowClosed true when the booking window is over
+ * @param onChanged called after the winner declines so the screen can refresh
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun LotteryWinnerSection(
     lottery: Lottery,

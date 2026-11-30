@@ -1,3 +1,5 @@
+/* Covers both admin notification log entry points and grouping by campsite. */
+
 package com.example.syntax_camping
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,6 +25,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+/**
+ * Covers both admin notification log entry points and grouping by campsite.
+ *
+ * @author Zelin Zeng
+ */
 class AdminNotificationLogsTest {
     @get:Rule val compose = createComposeRule()
 

@@ -1,3 +1,5 @@
+/* Provides settings for notifications, admin access, and app policies. */
+
 package com.example.syntax_camping.UserScreens
 
 import android.Manifest

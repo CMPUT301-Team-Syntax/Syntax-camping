@@ -1,3 +1,5 @@
+/* Displays campsite or owner notification logs and loads additional pages on demand. */
+
 package com.example.syntax_camping.screens.adminScreens
 
 import android.net.Uri

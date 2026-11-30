@@ -1,3 +1,5 @@
+/* Persists campsite reservations and loads booking records for owners and entrants. */
+
 package com.example.syntax_camping.dataClasses
 
 import com.example.syntax_camping.Campsite
@@ -5,16 +7,24 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
-/*
-* THis repository handles everything to do wiht reservations, from cancelling a reservation, creating one in the firebase, getting certain kinds of reservation(
-* past, current, rejected etc) with seperate geter functions for campsite owneres and entrants
-* * @author Luke
+/**
+ * Manages Firestore reservation records for entrants and campsite owners.
+ * Keeps occupancy and reservation updates together when confirming a lottery booking.
+ *
+ * @author Luke
  */
-
 class ReservationRepository {
     val db = FirebaseFirestore.getInstance()
 
-    /** Saves a lottery booking and consumes the pending win in the same transaction. */
+    /**
+     * Saves a lottery booking and consumes the pending win in the same transaction.
+     *
+     * @param reservation Requested campsite, stay dates, and guest count.
+     * @param lotteryId Lottery whose booking window and winner status are checked.
+     * @param rulesAcknowledged Whether the entrant has acknowledged the booking policies.
+     * @param callback Reports whether the booking was saved and supplies a CSV on success.
+     * @author Zelin Zeng
+     */
     internal fun confirmLotteryBooking(
         reservation: Reservation,
         lotteryId: String,
@@ -280,6 +290,7 @@ class ReservationRepository {
                                 updateLotteryId(
                                     campDoc.getString("lotteryId")?.takeIf { it.isNotBlank() }
                                 )
+                                updateLocationLabel(campDoc.getString("locationLabel") ?: "")   // ADDED
                                 updateDateManager(dateManager)
                             }
                         } else {

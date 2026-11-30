@@ -1,3 +1,5 @@
+/* Shows user details and moderation actions, including owner notification logs. */
+
 package com.example.syntax_camping.screens.adminScreens.adminUserView
 
 import androidx.compose.foundation.background
@@ -60,8 +62,19 @@ import android.widget.Toast
 import com.example.syntax_camping.dataClasses.DeleteRepository
 import com.example.syntax_camping.screens.userScreens.profileScreen.DeleteProfilePopUp
 /**
- * What this screen shows. Whoever loads the data fills this in.
- * Everything after `status` has a default, so older calls still compile.
+ * Bundles the profile and activity data that administrators need to inspect a user.
+ *
+ * @property name User's display name.
+ * @property email User's contact email.
+ * @property phone User's contact phone number.
+ * @property status Account classification, if known.
+ * @property profileImageUrl URL of the profile image, if available.
+ * @property campsites Campsites owned by this user.
+ * @property ownedLotteries Lotteries run solely by this user.
+ * @property sharedLotteries Lotteries this user runs with other owners.
+ * @property reservations Reservations made by this user.
+ * @property reviews Reviews written by this user, paired with their campsites.
+ * @author Uchenna Ibeziako
  */
 data class AdminUserDetails(
     val name: String,

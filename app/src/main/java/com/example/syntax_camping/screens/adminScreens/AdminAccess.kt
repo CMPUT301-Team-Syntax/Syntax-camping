@@ -1,3 +1,5 @@
+/* Verifies the Firebase admin claim before displaying administrator content. */
+
 package com.example.syntax_camping.screens.adminScreens
 
 import androidx.compose.foundation.layout.Arrangement

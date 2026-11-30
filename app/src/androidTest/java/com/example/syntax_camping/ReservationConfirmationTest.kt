@@ -1,3 +1,5 @@
+/* Covers reservation acknowledgement, policy navigation, and the confirmation summary. */
+
 package com.example.syntax_camping
 
 import androidx.compose.material3.Text
@@ -26,6 +28,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+/**
+ * Covers reservation acknowledgement, policy navigation, and the confirmation summary.
+ *
+ * @author Zelin Zeng
+ */
 class ReservationConfirmationTest {
     @get:Rule
     val compose = createComposeRule()

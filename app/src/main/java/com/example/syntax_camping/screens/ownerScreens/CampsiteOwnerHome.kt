@@ -53,6 +53,20 @@ import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.Campsit
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 
+/**
+ * Owner home screen: the owner's lotteries and campsites, plus a menu to add a campsite or a lottery
+ * and to open the notification logs. Refreshes the campsite cache every time it appears.
+ *
+ * Test tags: `ownerHomeScreen`, `ownerLoading`, `ownerThreeDotsMenu`, `addCampsiteMenuItem`,
+ * `addLotteryMenuItem`, `viewNotificationLogsMenuItem`, `OwnerLotterySection`, `ownerCampsiteList`,
+ * `addCampsiteButton`, `addCampsite`, `noLotteryDialog`, `noLotteryDialogOk`.
+ *
+ * @param navController used for navigation and the bars
+ * @param userViewModel the signed-in owner
+ * @param onEditCampsite called with a campsite to edit, or null to add a new one
+ * @param onEditLottery called with a lottery to edit, or null to add a new one
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CampsiteOwnerHome(
     navController: NavController,

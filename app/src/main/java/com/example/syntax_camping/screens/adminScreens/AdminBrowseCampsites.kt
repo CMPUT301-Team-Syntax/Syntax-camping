@@ -1,3 +1,5 @@
+/* Lists campsites for administrators and provides an entry point to campsite notification logs. */
+
 package com.example.syntax_camping.screens.adminScreens
 
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,17 @@ import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import com.example.syntax_camping.dataClasses.DeleteRepository
 
+/**
+ * Admin home page: every campsite in the app, with admin actions and a delete confirmation.
+ *
+ * Starts from the cached campsites, then refreshes through [CampsiteRepository]. Deleting asks
+ * for confirmation first and removes the campsite from the list when the delete succeeds.
+ *
+ * Test tags: `adminBrowseCampsitesTitle`, `adminBrowseCampsitesEmpty`.
+ *
+ * @param navController used for the top bar, bottom bar and the details/notification routes
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun AdminBrowseCampsites(navController: NavController) {
     // start from whatever is already cached, then refresh through the repo
@@ -42,6 +55,7 @@ fun AdminBrowseCampsites(navController: NavController) {
     val context = LocalContext.current
     var selectedCampsite by remember { mutableStateOf<Campsite?>(null) }
 
+    // true while a delete is running, so the dialog buttons are disabled
     var isDeleting by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {

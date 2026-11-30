@@ -32,13 +32,22 @@ import com.mapbox.maps.extension.compose.annotation.rememberIconImage
 import kotlin.math.cos
 import kotlin.math.ln
 
-/*
-* The search map: a red pin for every campsite that has a map position.
-* Tap a pin and that campsite's card shows under the map. Tap another pin and the card swaps.
-* Tap the card to open the campsite.
-* If a "near me" search is on (userLat/userLng/radiusKm), the map is centred on the user with a blue dot and the search radius,
-* zoomed so the whole radius circle fits on screen.
-* */
+/**
+ * The search map: a red pin for every campsite that has a map position.
+ * Tap a pin and that campsite's card shows under the map. Tap another pin and the card swaps.
+ * Tap the card to open the campsite.
+ * If a "near me" search is on (userLat/userLng/radiusKm), the map is centred on the user with a blue dot and the search radius,
+ * zoomed so the whole radius circle fits on screen.
+ *
+ * Test tags: `campsiteSearchMap`, `noMappedCampsitesText`, `tapAPinHint`.
+ *
+ * @param campsites campsites to pin (those without coordinates are skipped)
+ * @param onOpenCampsite called with a campsite id when its card is tapped
+ * @param userLat the user's latitude for a near-me search, or null
+ * @param userLng the user's longitude for a near-me search, or null
+ * @param radiusKm the near-me search radius in kilometres, or null
+ * @author Uchenna Ibeziako
+ */
 @OptIn(MapboxExperimental::class)
 @Composable
 fun CampsiteSearchMap(

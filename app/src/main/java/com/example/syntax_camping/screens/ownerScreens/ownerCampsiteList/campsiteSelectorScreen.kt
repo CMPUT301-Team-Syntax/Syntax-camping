@@ -29,6 +29,14 @@ import androidx.compose.ui.unit.dp
 import com.example.syntax_camping.Campsite
 import com.example.syntax_camping.R
 
+/**
+ * Box listing the campsites chosen for a lottery, with a "-" button to remove each and a dropdown
+ * to add more. Only campsites that are not already in a lottery and not already chosen are offered.
+ *
+ * @param myOwnedCampsites the owner's campsites
+ * @param selectedCampsites the chosen campsites; changed in place when adding or removing
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun CampsiteSelectorDropdown(
     myOwnedCampsites: List<Campsite>,

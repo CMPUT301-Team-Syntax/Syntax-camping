@@ -7,7 +7,16 @@ import android.location.Geocoder
 import android.net.Uri
 import java.util.Locale
 
-/** Turns a typed address into (latitude, longitude). Returns null if it can't be found. Call off the main thread. */
+/**
+ * Turns a typed address into (latitude, longitude).
+ *
+ * Call off the main thread.
+ *
+ * @param context any context, used by the geocoder
+ * @param address the typed address
+ * @return Pair(latitude, longitude), or null if it can't be found
+ * @author Uchenna Ibeziako
+ */
 fun geocodeAddress(context: Context, address: String): Pair<Double, Double>? {
     if (address.isBlank() || !Geocoder.isPresent()) return null
     return try {
@@ -22,23 +31,41 @@ fun geocodeAddress(context: Context, address: String): Pair<Double, Double>? {
 
 /**
  * Address suggestions for what the owner has typed so far (up to 5).
- * Each one is Triple(full address text, latitude, longitude). Call off the main thread.
+ *
+ * Call off the main thread.
+ *
+ * @param context any context, used by the geocoder
+ * @param query what has been typed so far
+ * @return a list of Triple(full address text, latitude, longitude), without repeated addresses
+ * @author Uchenna Ibeziako
  */
 fun suggestAddresses(context: Context, query: String): List<Triple<String, Double, Double>> {
     if (query.isBlank() || !Geocoder.isPresent()) return emptyList()
     return try {
         @Suppress("DEPRECATION")
         val results = Geocoder(context, Locale.getDefault()).getFromLocationName(query, 5)
-        (results ?: emptyList()).mapNotNull { a ->
-            val line = a.getAddressLine(0)
-            if (line.isNullOrBlank()) null else Triple(line, a.latitude, a.longitude)
+        (results ?: emptyList()).mapNotNull { address ->
+            val line = address.getAddressLine(0)
+            if (line.isNullOrBlank()) null else Triple(line, address.latitude, address.longitude)
         }.distinctBy { it.first }
     } catch (e: Exception) {
         emptyList()
     }
 }
 
-/** Opens Google Maps on the campsite. Uses coordinates if we have them, otherwise searches the address text. */
+/**
+ * Opens Google Maps on the campsite.
+ *
+ * Uses coordinates if we have them, otherwise searches the address text. Falls back to the
+ * browser when the Google Maps app is not installed.
+ *
+ * @param context any context, used to start the map
+ * @param latitude the campsite's latitude, or null
+ * @param longitude the campsite's longitude, or null
+ * @param label the pin label (the campsite name)
+ * @param address the real address, used when there are no coordinates
+ * @author Uchenna Ibeziako
+ */
 fun openInGoogleMaps(context: Context, latitude: Double?, longitude: Double?, label: String, address: String) {
     val hasCoords = latitude != null && longitude != null
     val geoUri = if (hasCoords) {

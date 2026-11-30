@@ -16,7 +16,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavController
 
-// Blueprint for the admin bottom bar. Each tab uses either a drawable or a vector icon.
+/**
+ * Blueprint for the admin bottom bar. Each tab uses either a drawable or a vector icon.
+ *
+ * @property route the navigation route the tab opens
+ * @property iconUnselected drawable shown when the tab is not selected (null for vector tabs)
+ * @property iconSelected drawable shown when the tab is selected (null for vector tabs)
+ * @property vector vector icon used instead of the drawables (null for drawable tabs)
+ * @author Uchenna Ibeziako
+ */
 enum class AdminTab(
     val route: String,
     @DrawableRes val iconUnselected: Int? = null,
@@ -25,11 +33,22 @@ enum class AdminTab(
 ) {
     Home("adminBrowseCampsites", com.example.syntax_camping.R.drawable.home, com.example.syntax_camping.R.drawable.home),
     Profiles("adminBrowseProfiles", com.example.syntax_camping.R.drawable.account, com.example.syntax_camping.R.drawable.account_tapped),
-    Images("adminBrowseImages", vector = Icons.Outlined.Image),
-    Complaints("adminComplaints", vector = Icons.Outlined.Report),
+    Images("adminBrowseImages", com.example.syntax_camping.R.drawable.image, com.example.syntax_camping.R.drawable.image_tapped),
+    Complaints("adminComplaints", com.example.syntax_camping.R.drawable.complaints, com.example.syntax_camping.R.drawable.complaints_tapped),
     Settings("adminSettings", com.example.syntax_camping.R.drawable.ic_settings, com.example.syntax_camping.R.drawable.settings_tapped)
 }
 
+/**
+ * The bottom bar shown to the admin (there is no admin login: admin mode is switched on from Settings).
+ *
+ * Test tags: `adminTab_<tabName in lower case>`, for example `adminTab_home`, `adminTab_profiles`,
+ * `adminTab_images`, `adminTab_complaints`, `adminTab_settings`.
+ *
+ * @param navController used to switch tabs
+ * @param currentRoute the route of the open screen; its tab is shown as selected
+ * @param backgroundColor colour of the bar
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun AdminBottomBar(
     navController: NavController,
@@ -56,9 +75,10 @@ fun AdminBottomBar(
                             tint = Color.White
                         )
                     } else {
-                        val res = if (isSelected) tab.iconSelected else tab.iconUnselected
+                        // drawable tabs swap their icon when selected
+                        val iconRes = if (isSelected) tab.iconSelected else tab.iconUnselected
                         Icon(
-                            painter = painterResource(id = res!!),
+                            painter = painterResource(id = iconRes!!),
                             contentDescription = tab.route,
                             tint = Color.Unspecified
                         )
