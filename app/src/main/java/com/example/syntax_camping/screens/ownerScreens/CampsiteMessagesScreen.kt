@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,9 +52,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.example.syntax_camping.screens.ConversationDisplay
 import com.google.firebase.firestore.FirebaseFirestore
 
+// a screen to display all of a users current conversations
+// if the user is an admin, we should display ALL conversations
+// and display the conversation title as a list of all conversation participants
+
 @Composable
 
-fun CampsiteMessagesScreen (navController: NavController, userViewModel: UserViewModel){
+fun CampsiteMessagesScreen (navController: NavController, userViewModel: UserViewModel, adminMode: Boolean = false){
     val context = LocalContext.current
     val deviceId = remember(context) {
         Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
@@ -70,11 +75,11 @@ fun CampsiteMessagesScreen (navController: NavController, userViewModel: UserVie
     var loadError by remember(deviceId) { mutableStateOf<String?>(null) }
     var refreshAttempt by remember(deviceId) { mutableStateOf(0) }
 
-    LaunchedEffect(deviceId, refreshAttempt) {
+    LaunchedEffect(deviceId, adminMode, refreshAttempt) {
         loading = true
         loadError = null
 
-        if (deviceId.isBlank()) {
+        if (!adminMode && deviceId.isBlank()) {
             loading = false
             loadError = "Couldn't identify this device."
             return@LaunchedEffect
@@ -83,14 +88,15 @@ fun CampsiteMessagesScreen (navController: NavController, userViewModel: UserVie
         ConversationRepository.refreshConversationCache(
             deviceId = deviceId,
             onSuccess = { loaded ->
-                conversations = loaded.toList()
+                conversations = loaded
                 loading = false
             },
             onError = { error ->
                 Log.e("CampsiteMessages", "Couldn't load conversations", error)
                 loadError = "Couldn't load conversations."
                 loading = false
-            }
+            },
+            adminMode
         )
     }
 
@@ -138,7 +144,7 @@ fun CampsiteMessagesScreen (navController: NavController, userViewModel: UserVie
                     ConversationDisplay(
                         convoId = openConversation.conversationId,
                         convo = openConversation,
-                        currentDeviceId = deviceId
+                        currentDeviceId = deviceId,
                     )
                 }
 
@@ -160,7 +166,8 @@ fun CampsiteMessagesScreen (navController: NavController, userViewModel: UserVie
                         ConversationInboxRow(
                             conversation = conversation,
                             currentDeviceId = deviceId,
-                            onClick = { selectedConversation = conversation }
+                            onClick = { selectedConversation = conversation },
+                            adminMode
                         )
                     }
                 }
@@ -176,29 +183,38 @@ private val InboxGreen = Color(0xFF487572)
 private fun ConversationInboxRow(
     conversation: Conversation,
     currentDeviceId: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    adminMode: Boolean = false
 ) {
-    val otherDeviceId = conversation.participants.firstOrNull { it != currentDeviceId }
-    var displayName by remember(otherDeviceId) { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(otherDeviceId) {
-        if (otherDeviceId == null) return@LaunchedEffect
-
-        FirebaseFirestore.getInstance()
-            .collection("users")
-            .document(otherDeviceId)
-            .get()
-            .addOnSuccessListener { profile ->
-                displayName = profile.getString("displayName")
-            }
-            .addOnFailureListener { error ->
-                Log.w("CampsiteMessages", "Couldn't load participant profile", error)
-            }
+    val participantIds = if (adminMode) {
+        conversation.participants.distinct()
+    } else {
+        listOfNotNull(conversation.participants.firstOrNull { it != currentDeviceId })
+    }
+    val displayNames = remember(participantIds) {
+        mutableStateMapOf<String, String>()
     }
 
-    val title = displayName?.takeIf { it.isNotBlank() }
-        ?: otherDeviceId
-        ?: "Conversation"
+    LaunchedEffect(participantIds) {
+        val users = FirebaseFirestore.getInstance().collection("users")
+
+        participantIds.forEach { deviceId ->
+            users.document(deviceId).get()
+                .addOnSuccessListener { profile ->
+                    val name = profile.getString("displayName")?.trim().orEmpty()
+                    if (name.isNotEmpty()) {
+                        displayNames[deviceId] = name
+                    }
+                }
+                .addOnFailureListener { error ->
+                    Log.w("CampsiteMessages", "Couldn't load participant profile", error)
+                }
+        }
+    }
+
+    val title = participantIds
+        .joinToString(" & ") { deviceId -> displayNames[deviceId] ?: deviceId }
+        .ifEmpty { "Conversation" }
 
     val latestMessage = conversation.messages.lastOrNull()
     val preview = when {
