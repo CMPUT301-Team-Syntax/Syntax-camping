@@ -8,7 +8,6 @@ import androidx.compose.material3.*
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -22,6 +21,7 @@ import com.example.syntax_camping.Database
 import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.dataClasses.Lottery
 import com.example.syntax_camping.dataClasses.lotteryRepository
+import com.example.syntax_camping.globalDeviceId
 import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.filterOwnedCampsites
 import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.CampsiteCardOwner
@@ -34,6 +34,12 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.net.Uri
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import com.example.syntax_camping.ConversationRepository
+import com.example.syntax_camping.globalDeviceId
 
 private const val ONE_HOUR_MS = 3_600_000L
 
@@ -499,7 +505,7 @@ fun LotteryDetailsScreen(
         }
 
         // CHANGED: Participants dialog now uses TabbedNameListDialog with "Lottery" and "Waitlist" tabs
-        if (showParticipants && current != null) {
+        if (showParticipants && current != null && isOwner) {
             TabbedNameListDialog(
                 title = "Participants",
                 tabs = listOf("Lottery", "Waitlist"),
@@ -507,11 +513,10 @@ fun LotteryDetailsScreen(
                     "Nobody has entered the lottery yet.",
                     "Nobody is on the waitlist yet."
                 ),
-                loadTabUsers = { tabIndex: Int, done: (List<Pair<String, String>>) -> Unit ->
+                loadTabUsers = { tabIndex, done ->
                     if (tabIndex == 0) {
                         lotteryRepository().getEntries(current.lotteryId) { list ->
-                            val mapped: List<Pair<String, String>> = list.map { entry -> entry.userId to "" }
-                            done(mapped)
+                            done(list.map { entry -> entry.userId to "" })
                         }
                     } else {
                         lotteryRepository().getWaitlist(current.lotteryId) { list ->
@@ -523,7 +528,11 @@ fun LotteryDetailsScreen(
                     }
                     Unit
                 },
-                onDismiss = { showParticipants = false }
+                onDismiss = { showParticipants = false },
+                onOpenConversation = { conversationId ->
+                    showParticipants = false
+                    navController.navigate("conversation/${android.net.Uri.encode(conversationId)}")
+                }
             )
         }
 
@@ -546,7 +555,12 @@ fun LotteryDetailsScreen(
                         done(filtered.map { it.userID to (it.status ?: "") })
                     }
                 },
-                onDismiss = { showWinners = false }
+                onDismiss = { showWinners = false },
+                onOpenConversation = { conversationId ->
+                    showWinners = false
+                    navController.navigate("conversation/${android.net.Uri.encode(conversationId)}")
+                },
+                messageTabs = setOf(0, 1)
             )
         }
 
@@ -600,11 +614,15 @@ private fun TabbedNameListDialog(
     tabs: List<String>,
     emptyTexts: List<String>,
     loadTabUsers: (Int, ((List<Pair<String, String>>) -> Unit)) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onOpenConversation: ((String) -> Unit)? = null,
+    messageTabs: Set<Int> = setOf(0)
 ) {
     val db = remember { Database() }
     var selectedTab by remember { mutableIntStateOf(0) }
-    var rows by remember { mutableStateOf<List<String>?>(null) }
+    var rows by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var openingEntrantId by remember { mutableStateOf<String?>(null) }
+    var chatError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(selectedTab) {
         rows = null
@@ -618,7 +636,9 @@ private fun TabbedNameListDialog(
                         names[id] = result.getOrNull()?.name?.takeIf { it.isNotBlank() } ?: id
                         if (names.size == users.size) {
                             rows = users.map { (uid, note) ->
-                                (names[uid] ?: uid) + if (note.isNotBlank()) " — $note" else ""
+                                val name = names[uid] ?: uid
+                                val label = if (note.isBlank()) name else "$name ($note)"
+                                uid to label
                             }
                         }
                     }
@@ -664,17 +684,60 @@ private fun TabbedNameListDialog(
         },
         text = {
             val shown = rows
-            when {
-                shown == null -> CircularProgressIndicator()
-                shown.isEmpty() -> Text(emptyTexts.getOrElse(selectedTab) { "No entries." })
-                else -> Column(Modifier.verticalScroll(rememberScrollState())) {
-                    shown.forEachIndexed { i, line ->
-                        Text(
-                            text = "${i + 1}. $line",
-                            modifier = Modifier
-                                .padding(vertical = 4.dp)
-                                .testTag("nameListItem_$i")
-                        )
+
+            Column {
+                chatError?.let { message ->
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+
+                when {
+                    shown == null -> CircularProgressIndicator()
+                    shown.isEmpty() -> Text(
+                        emptyTexts.getOrElse(selectedTab) { "No entries." }
+                    )
+                    else -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                        shown.forEachIndexed { index, (entrantId, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "${index + 1}. $label",
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = 4.dp)
+                                        .testTag("nameListItem_$index")
+                                )
+
+                                if (selectedTab in messageTabs &&
+                                    onOpenConversation != null &&
+                                    entrantId.isNotBlank() &&
+                                    entrantId != globalDeviceId
+                                ) {
+                                    TextButton(
+                                        enabled = openingEntrantId == null,
+                                        onClick = {
+                                            openingEntrantId = entrantId
+                                            chatError = null
+
+                                            ConversationRepository.getOrCreateConversation(
+                                                recipientId = entrantId,
+                                                onSuccess = { conversationId ->
+                                                    openingEntrantId = null
+                                                    onOpenConversation(conversationId)
+                                                },
+                                                onError = {
+                                                    openingEntrantId = null
+                                                    chatError = "Couldn't open the conversation."
+                                                }
+                                            )
+                                        }
+                                    ) {
+                                        Text(
+                                            if (openingEntrantId == entrantId) "Opening…"
+                                            else "Message"
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
