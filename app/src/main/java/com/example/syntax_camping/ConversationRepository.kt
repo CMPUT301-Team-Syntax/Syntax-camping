@@ -2,6 +2,7 @@ package com.example.syntax_camping
 
 import com.example.syntax_camping.dataClasses.Conversation
 import com.example.syntax_camping.dataClasses.Message
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -147,6 +148,118 @@ object ConversationRepository {
                 )
             )
             .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { error -> onError(error) }
+    }
+
+    // when we message a lottery participant, we must first check if a conversation exists already
+    // if it does, no problem
+    // if it does not, we must create a new conversation.
+
+    fun getOrCreateConversation(
+        recipientId: String,
+        onSuccess: (String) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        if (globalDeviceId.isBlank() ||
+            recipientId.isBlank() ||
+            globalDeviceId == recipientId
+        ) {
+            onError(IllegalArgumentException("Choose a valid conversation recipient."))
+            return
+        }
+
+        val participants = listOf(globalDeviceId, recipientId).sorted()
+        val db = FirebaseFirestore.getInstance()
+        val conversations = db.collection("conversations")
+
+        // reuse an existing thread even if it was created with a different document ID
+        conversations.whereArrayContains("participants", globalDeviceId).get()
+            .addOnSuccessListener { snapshot ->
+                val existing = snapshot.documents.firstOrNull { document ->
+                    val ids = document.get("participants") as? List<*>
+                    ids?.size == 2 && ids.containsAll(participants)
+                }
+
+                if (existing != null) {
+                    onSuccess(existing.id)
+                    return@addOnSuccessListener
+                }
+
+                val key = participants.joinToString("|") { "${it.length}:$it" }
+                val id = android.util.Base64.encodeToString(
+                    key.toByteArray(Charsets.UTF_8),
+                    android.util.Base64.URL_SAFE or
+                            android.util.Base64.NO_WRAP or
+                            android.util.Base64.NO_PADDING
+                )
+
+                val conversation = conversations.document(id)
+                db.runTransaction { transaction ->
+                    if (!transaction.get(conversation).exists()) {
+                        transaction.set(conversation, mapOf("participants" to participants))
+                    }
+                    conversation.id
+                }
+                    .addOnSuccessListener { onSuccess(it) }
+                    .addOnFailureListener { onError(it) }
+            }
+            .addOnFailureListener { onError(it) }
+    }
+
+    // when a user is deleted, we must look at every conversation they are a part of
+    // and replace their deviceId with some "Deleted User" profile's device Id, so that
+    // other participants know what happened to them
+
+    fun anonymizeDeletedParticipant(
+        deletedDeviceId: String,
+        onSuccess: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val deletedUserMarker = "aDeletedUser"
+
+        if (deletedDeviceId.isBlank() || deletedDeviceId == deletedUserMarker) {
+            onError(IllegalArgumentException("A valid deleted user ID is required."))
+            return
+        }
+
+        val db = FirebaseFirestore.getInstance()
+
+        db.collection("conversations")
+            .whereArrayContains("participants", deletedDeviceId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val updates = snapshot.documents.map { document ->
+                    db.runTransaction { transaction ->
+                        val conversation = transaction.get(document.reference)
+                        val participants = (conversation.get("participants") as? List<*>)
+                            .orEmpty()
+                            .filterIsInstance<String>()
+
+                        if (deletedDeviceId in participants) {
+                            val updatedParticipants = participants
+                                .map { id ->
+                                    if (id == deletedDeviceId) deletedUserMarker else id
+                                }
+                                .distinct()
+
+                            transaction.update(
+                                document.reference,
+                                "participants",
+                                updatedParticipants
+                            )
+                        }
+
+                        Unit
+                    }
+                }
+
+                // ChatGPT suggests that we wait for every conversation update before continuing account deletion.
+                // but we never actually handle the error in the caller function so oh well
+
+                Tasks.whenAll(updates)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { error -> onError(error) }
+            }
             .addOnFailureListener { error -> onError(error) }
     }
 

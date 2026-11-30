@@ -19,6 +19,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,14 +40,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.syntax_camping.ConversationRepository
+import com.example.syntax_camping.Database
 import com.example.syntax_camping.R
 import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.dataClasses.ReservationRepository
+import com.example.syntax_camping.globalDeviceId
 import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 import com.example.syntax_camping.screens.userScreens.userCampsiteList.CampsiteCard
 import com.example.syntax_camping.ui.components.PromptCsvDownload
+import androidx.compose.material3.Button
+import android.net.Uri
 
 @Composable
 fun ReservationInfoScreen(
@@ -65,6 +71,10 @@ fun ReservationInfoScreen(
     var cancelFailed by remember { mutableStateOf(false) }
     // set after a successful cancel so the user can download the cancellation CSV
     var csvToDownload by remember { mutableStateOf<String?>(null) }
+
+    val db = remember { Database() }
+    var openingChat by remember(reservationId) { mutableStateOf(false) }
+    var chatError by remember(reservationId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(reservationId) {
         repo.getReservation(reservationId) {
@@ -115,6 +125,17 @@ fun ReservationInfoScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (globalDeviceId.isNotBlank() &&
+                        r.userId == globalDeviceId &&
+                        !isCancelled
+                    ) {
+                        MessageReservationOwnerButton(
+                            campsiteId = r.campsite.documentId,
+                            onOpenConversation = { id ->
+                                navController.navigate("conversation/${Uri.encode(id)}")
+                            }
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -289,4 +310,45 @@ private fun InfoLine(label: String, value: String, tag: String) {
         Text(label, fontSize = 12.sp, color = Color.Gray)
         Text(value, fontSize = 16.sp, color = Color.Black, modifier = Modifier.testTag(tag))
     }
+}
+
+@Composable
+private fun MessageReservationOwnerButton(
+    campsiteId: String,
+    onOpenConversation: (String) -> Unit
+) {
+    val db = remember { Database() }
+    var opening by remember(campsiteId) { mutableStateOf(false) }
+    var error by remember(campsiteId) { mutableStateOf<String?>(null) }
+
+    Button(
+        enabled = !opening,
+        onClick = {
+            opening = true
+            error = null
+
+            db.getCampsiteOwnerId(campsiteId) { ownerId ->
+                if (ownerId.isNullOrBlank()) {
+                    opening = false
+                    error = "Couldn't find the campsite owner."
+                } else {
+                    ConversationRepository.getOrCreateConversation(
+                        recipientId = ownerId,
+                        onSuccess = { id ->
+                            opening = false
+                            onOpenConversation(id)
+                        },
+                        onError = {
+                            opening = false
+                            error = "Couldn't open the conversation."
+                        }
+                    )
+                }
+            }
+        }
+    ) {
+        Text(if (opening) "Opening…" else "Message owner")
+    }
+
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

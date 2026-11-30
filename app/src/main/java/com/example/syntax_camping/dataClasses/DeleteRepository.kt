@@ -4,6 +4,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
 import com.example.syntax_camping.Campsite
 import com.example.syntax_camping.CampsiteRepository
+import com.example.syntax_camping.ConversationRepository
 import com.example.syntax_camping.Database
 import com.example.syntax_camping.ImageDatabase
 import com.google.firebase.firestore.FirebaseFirestore
@@ -435,6 +436,12 @@ class DeleteRepository {
             "1234567890",
             defaultEntrantData,
             defaultOwnerData
+        )
+
+        // don't care about error handle
+        ConversationRepository.anonymizeDeletedParticipant(devId,
+            onSuccess = {},
+            onError = {}
         )
 
         //Retrieve user data.

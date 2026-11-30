@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
 
         // get deviceId from android
         val db = Database()
-        val deviceId = db.getDeviceId(this) // "907ab032fed2e813"
+        val deviceId = db.getDeviceId(this)
         globalDeviceId = deviceId
 
         Log.d("devId", deviceId)
@@ -98,9 +98,12 @@ class MainActivity : ComponentActivity() {
         // See if user already has account (by deviceId), then create it if not, and sync FCM token
         db.userExistsByDeviceId(deviceId) { exists ->
             if (exists) {
+                Log.d("User", "We exist!")
                 println("Welcome back, User!")
                 AppFirebaseMessagingService.syncCurrentToken(this, deviceId)
             } else {
+
+                Log.e("User", "We do not exist!")
                 db.createNewUser(deviceId, testUser) { result ->
                     if (result.isSuccess) {
                         println("User created!")
