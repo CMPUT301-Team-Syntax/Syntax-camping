@@ -5,7 +5,9 @@ import com.example.syntax_camping.CampsiteRepository
 import com.example.syntax_camping.Database
 /*
 * works with any admin calls, is how the admin screens get information tied to a user
- */
+ *@author Luke and Sora
+
+ * */
 class AdminRepository {
     private val database = Database()
     private val reservationRepo = ReservationRepository()

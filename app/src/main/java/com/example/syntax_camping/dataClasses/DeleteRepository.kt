@@ -11,6 +11,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+/*
+* This repository handles all of the delete funcitons, making sure when deletes are caleld it deletes correctly from firbease
+* @Luke and Sora
+ */
 class DeleteRepository {
     fun deleteOrAnonymizeReservation(
         reservationId: String,

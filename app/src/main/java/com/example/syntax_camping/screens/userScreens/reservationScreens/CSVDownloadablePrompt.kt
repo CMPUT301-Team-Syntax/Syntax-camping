@@ -8,7 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-
+//This composable function handles the prompt that appears to download a CSV file and was written by LUke
 @Composable
 fun PromptCsvDownload(
     csvContent: String?,
@@ -55,25 +55,3 @@ fun PromptCsvDownload(
         }
     )
 }
-/*
-//CODE TO INCLUDE IN SCREENS WHERE SCSV DOWNLOAD OCCURS
-//at the top with other remembered vars
-var csvToDownload by remember { mutableStateOf<String?>(null) }
-var csvFileName by remember { mutableStateOf("reservation.csv") }
-//Wherever you wnat the pop up to appear, so probably right after reservation creation/cancellation
-PromptCsvDownload(
-        csvContent = csvToDownload,
-        defaultFileName = csvFileName,
-        onDismiss = { csvToDownload = null }
-    )
-
-
-//THis is a kind of updated call, not it is just so you can see how stuff is returned kind of, as you will still need to keep whatever old code was in th ecallback already as well
-reservation.createReservation { success, csv ->
-    if (success) {
-        csvFileName = "reservation_${reservation.reservationId}.csv"
-        csvToDownload = csv
-    }
-}
-
- */

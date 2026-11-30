@@ -103,7 +103,7 @@ fun SyntaxCamping(
             )
         }
 
-        campsiteInformationDestinations(navController)
+        campsiteInformationDestinations(navController, userViewModel)
 
         composable("ownerCampsiteDetails/{campsiteId}") { backStackEntry ->
             val campsiteId = backStackEntry.arguments?.getString("campsiteId")

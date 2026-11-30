@@ -30,6 +30,8 @@ import androidx.navigation.compose.composable
 import com.example.syntax_camping.R
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
+import com.example.syntax_camping.UserViewModel
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
 
 private const val CAMPSITE_RULES_ROUTE = "CampsiteRules"
 private const val CANCELLATION_POLICY_ROUTE = "CancellationPolicy"
@@ -46,16 +48,20 @@ private val cancellationSections = listOf(
     R.string.cancellation_policy_no_show_title to R.string.cancellation_policy_no_show_body
 )
 
-internal fun NavGraphBuilder.campsiteInformationDestinations(navController: NavController) {
+internal fun NavGraphBuilder.campsiteInformationDestinations(
+    navController: NavController,
+    userViewModel: UserViewModel
+) {
     composable(CAMPSITE_RULES_ROUTE) {
-        CampsiteInformationScreen(navController, CAMPSITE_RULES_ROUTE, R.string.campsite_rules_title, rulesSections)
+        CampsiteInformationScreen(navController, CAMPSITE_RULES_ROUTE, R.string.campsite_rules_title, rulesSections, userViewModel)
     }
     composable(CANCELLATION_POLICY_ROUTE) {
         CampsiteInformationScreen(
             navController,
             CANCELLATION_POLICY_ROUTE,
             R.string.cancellation_policy_title,
-            cancellationSections
+            cancellationSections,
+            userViewModel
         )
     }
 }
@@ -87,7 +93,8 @@ private fun CampsiteInformationScreen(
     navController: NavController,
     route: String,
     @StringRes title: Int,
-    sections: List<Pair<Int, Int>>
+    sections: List<Pair<Int, Int>>,
+    userViewModel: UserViewModel
 ) {
     val textColor = Color(0xFF303139)
     Scaffold(
@@ -95,7 +102,11 @@ private fun CampsiteInformationScreen(
         containerColor = Color(0xFFF4E8D5),
         contentColor = textColor,
         topBar = { TopBar(navController) },
-        bottomBar = { CustomBottomBar(navController, currentRoute = route) }
+        bottomBar = {
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(navController, currentRoute = "adminBrowseCampsites")
+            } else { CustomBottomBar(navController, currentRoute = route) }
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier.fillMaxSize()
