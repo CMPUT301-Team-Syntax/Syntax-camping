@@ -20,8 +20,10 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.syntax_camping.UserScreens.ReservationConfirmationControls
-import com.example.syntax_camping.UserScreens.ReservationConfirmedContent
+import com.example.syntax_camping.screens.userScreens.ReservationConfirmedContent
+import com.example.syntax_camping.screens.userScreens.ReservationConfirmationControls
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import com.example.syntax_camping.UserScreens.campsiteInformationDestinations
 import com.example.syntax_camping.ui.theme.SyntaxcampingTheme
 import org.junit.Assert.assertEquals
@@ -83,6 +85,9 @@ class ReservationConfirmationTest {
     }
 
     private fun showBooking(onConfirm: () -> Unit) {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val userViewModel = UserViewModel(context)
+
         compose.setContent {
             SyntaxcampingTheme {
                 val navController = rememberNavController()
@@ -108,10 +113,11 @@ class ReservationConfirmationTest {
                             )
                         }
                     }
-                    campsiteInformationDestinations(navController)
+                    campsiteInformationDestinations(navController, userViewModel)
                     composable("reservations") { Text("Your Reservations") }
                 }
             }
         }
+
     }
 }

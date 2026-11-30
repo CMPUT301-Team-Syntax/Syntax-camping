@@ -2,6 +2,7 @@
 
 package com.example.syntax_camping
 
+import android.app.Application
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.syntax_camping.UserScreens.CampsiteRulesLink
@@ -81,6 +83,9 @@ class CampsiteInformationScreensTest {
     )
 
     private fun showCampsiteDetailsLinks() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val userViewModel = UserViewModel(context)
+
         compose.setContent {
             SyntaxcampingTheme {
                 val navController = rememberNavController()
@@ -95,7 +100,7 @@ class CampsiteInformationScreensTest {
                             CancellationPolicyLink(navController)
                         }
                     }
-                    campsiteInformationDestinations(navController)
+                    campsiteInformationDestinations(navController, userViewModel)
                 }
             }
         }
