@@ -37,6 +37,8 @@ import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.dataClasses.ReservationRepository
 import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
+import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.screens.tabs.TopBar
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -62,10 +64,11 @@ private fun firstDateMillis(r: Reservation): Long {
  *
  * @param navController used for the bars and to open one reservation
  * @param campsiteId id of the campsite whose reservations are listed
+ * @param userViewModel tells whether admin mode is on, so the right bottom bar is shown
  * @author Uchenna Ibeziako
  */
 @Composable
-fun OwnerReservationsScreen(navController: NavController, campsiteId: String) {
+fun OwnerReservationsScreen(navController: NavController, campsiteId: String, userViewModel: UserViewModel) {
     val repo = remember { ReservationRepository() }
     var campsite by remember(campsiteId) {
         mutableStateOf<Campsite?>(CampsiteRepository.getCampsites().find { it.documentId == campsiteId })
@@ -109,11 +112,19 @@ fun OwnerReservationsScreen(navController: NavController, campsiteId: String) {
         containerColor = Color.White,
         topBar = { TopBar(navController) },
         bottomBar = {
-            CustomBottomBar(
-                navController = navController,
-                currentRoute = "CampsiteOwnerHome",
-                backgroundColor = Color(0xFF3E6B68)
-            )
+            // admins keep the admin bottom bar, everyone else gets the normal one
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(
+                    navController = navController,
+                    currentRoute = "adminBrowseCampsites"
+                )
+            } else {
+                CustomBottomBar(
+                    navController = navController,
+                    currentRoute = "CampsiteOwnerHome",
+                    backgroundColor = Color(0xFF3E6B68)
+                )
+            }
         }
     ) { innerPadding ->
         when {

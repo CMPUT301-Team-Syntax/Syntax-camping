@@ -344,11 +344,11 @@ fun SyntaxCamping(
 
         composable("ownerReservations/{campsiteId}") { backStackEntry ->
             val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
-            OwnerReservationsScreen(navController, campsiteId)
+            OwnerReservationsScreen(navController, campsiteId, userViewModel)
         }
         composable("ownerReservation/{reservationId}") { backStackEntry ->
             val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
-            OwnerReservationInfoScreen(navController, reservationId)
+            OwnerReservationInfoScreen(navController, reservationId, userViewModel)
         }
         composable("conversation/{conversationId}") { entry ->
             val conversationId = requireNotNull(entry.arguments?.getString("conversationId"))

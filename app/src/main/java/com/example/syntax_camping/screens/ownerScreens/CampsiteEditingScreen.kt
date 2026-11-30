@@ -59,6 +59,7 @@ import com.example.syntax_camping.screens.ownerScreens.geocodeAddress
 import com.example.syntax_camping.screens.ownerScreens.suggestAddresses
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -236,9 +237,18 @@ fun CampsiteEditingScreen(navController: NavController, userViewModel: UserViewM
             )
         },
 
-        bottomBar = {
-            CustomBottomBar(navController,
-                "add")
+        bottomBar = {if (userViewModel.isAdminMode) {
+            AdminBottomBar(
+                navController = navController,
+                currentRoute = "adminBrowseCampsites"
+            )
+        } else {
+            CustomBottomBar(
+                navController = navController,
+                currentRoute = "add",
+                backgroundColor = Color(0xFF3E6B68)
+            )
+        }
         }
     )
     { innerPadding ->

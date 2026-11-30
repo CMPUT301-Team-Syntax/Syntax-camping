@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.Color
 import com.example.syntax_camping.dataClasses.Lottery
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -144,11 +145,19 @@ fun LotteryEditScreen(
             TopBar(navController)
         },
         bottomBar = {
-            CustomBottomBar(
-                navController = navController,
-                currentRoute = "CampsiteDetails",
-                backgroundColor = Color(0xFF3E6B68)
-            )
+            // admins keep the admin bottom bar, everyone else gets the normal one
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(
+                    navController = navController,
+                    currentRoute = "adminBrowseCampsites"
+                )
+            } else {
+                CustomBottomBar(
+                    navController = navController,
+                    currentRoute = "CampsiteDetails",
+                    backgroundColor = Color(0xFF3E6B68)
+                )
+            }
         }
     ) { innerPadding ->
         Column(

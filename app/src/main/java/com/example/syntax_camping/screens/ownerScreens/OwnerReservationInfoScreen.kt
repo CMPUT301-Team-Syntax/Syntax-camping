@@ -44,6 +44,8 @@ import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.dataClasses.ReservationRepository
 import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
+import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.screens.tabs.TopBar
 
 /**
@@ -58,10 +60,11 @@ import com.example.syntax_camping.screens.tabs.TopBar
  *
  * @param navController used for the bars and to go back after cancelling
  * @param reservationId id of the reservation to show
+ * @param userViewModel tells whether admin mode is on, so the right bottom bar is shown
  * @author Uchenna Ibeziako
  */
 @Composable
-fun OwnerReservationInfoScreen(navController: NavController, reservationId: String) {
+fun OwnerReservationInfoScreen(navController: NavController, reservationId: String, userViewModel: UserViewModel) {
     val context = LocalContext.current
     val repo = remember { ReservationRepository() }
     var reservation by remember(reservationId) { mutableStateOf<Reservation?>(null) }
@@ -88,11 +91,19 @@ fun OwnerReservationInfoScreen(navController: NavController, reservationId: Stri
         containerColor = Color.White,
         topBar = { TopBar(navController) },
         bottomBar = {
-            CustomBottomBar(
-                navController = navController,
-                currentRoute = "CampsiteOwnerHome",
-                backgroundColor = Color(0xFF3E6B68)
-            )
+            // admins keep the admin bottom bar, everyone else gets the normal one
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(
+                    navController = navController,
+                    currentRoute = "adminBrowseCampsites"
+                )
+            } else {
+                CustomBottomBar(
+                    navController = navController,
+                    currentRoute = "CampsiteOwnerHome",
+                    backgroundColor = Color(0xFF3E6B68)
+                )
+            }
         }
     ) { innerPadding ->
         val r = reservation
