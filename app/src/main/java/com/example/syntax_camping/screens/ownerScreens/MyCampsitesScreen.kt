@@ -1,3 +1,5 @@
+/* Displays the owner's campsites and opens the selected campsite. */
+
 package com.example.syntax_camping.screens.ownerScreens
 
 import androidx.compose.foundation.Canvas

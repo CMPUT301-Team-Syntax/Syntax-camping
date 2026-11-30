@@ -1,3 +1,5 @@
+/* Provides the booking acknowledgement controls and the reservation success summary. */
+
 package com.example.syntax_camping.UserScreens
 
 import androidx.compose.foundation.layout.Arrangement

@@ -1,3 +1,5 @@
+/* Covers navigation to campsite rules and cancellation policy from campsite details. */
+
 package com.example.syntax_camping
 
 import androidx.annotation.StringRes
@@ -27,6 +29,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
+/**
+ * Covers navigation to campsite rules and cancellation policy from campsite details.
+ *
+ * @author Zelin Zeng
+ */
 class CampsiteInformationScreensTest {
     @get:Rule
     val compose = createComposeRule()

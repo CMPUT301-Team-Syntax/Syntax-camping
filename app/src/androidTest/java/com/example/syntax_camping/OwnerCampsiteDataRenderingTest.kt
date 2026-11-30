@@ -1,3 +1,5 @@
+/* Covers owner campsite list rendering with controlled data in Compose. */
+
 package com.example.syntax_camping
 
 import androidx.compose.runtime.Composable
@@ -26,6 +28,11 @@ import org.junit.Test
 
 /**
  * Checks real app navigation with an injected data source instead of Firebase.
+ */
+/**
+ * Covers owner campsite list rendering with controlled data in Compose.
+ *
+ * @author Zelin Zeng
  */
 class OwnerCampsiteDataRenderingTest {
     @get:Rule

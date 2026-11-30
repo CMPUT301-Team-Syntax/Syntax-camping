@@ -1,3 +1,5 @@
+/* Displays campsite details, reviews, availability, and lottery actions for visitors and owners. */
+
 package com.example.syntax_camping.UserScreens
 
 import androidx.compose.foundation.background

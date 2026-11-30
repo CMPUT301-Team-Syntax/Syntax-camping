@@ -1,3 +1,5 @@
+/* Shows campsite photos, details, and lottery information for the owner. */
+
 package com.example.syntax_camping.screens.ownerScreens
 
 import androidx.compose.foundation.Image

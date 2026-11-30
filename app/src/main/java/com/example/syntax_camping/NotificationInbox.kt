@@ -1,3 +1,5 @@
+/* Stores the device's local notification inbox and exposes banner and unread state. */
+
 package com.example.syntax_camping
 
 import android.content.Context
@@ -9,8 +11,23 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
+/**
+ * Holds rendered notification text that the banner and inbox can display consistently.
+ *
+ * @property id Unique notification identifier used for deduplication.
+ * @property title Display heading.
+ * @property message Display body.
+ * @author Zelin Zeng
+ */
 internal data class AppNotification(val id: String, val title: String, val message: String)
 
+/**
+ * Keeps notification display state and local persistence together for one app user.
+ *
+ * @param context Context used to access app resources and preferences.
+ * @param userId Identifier used to keep each user's local inbox separate.
+ * @author Zelin Zeng
+ */
 internal class NotificationInbox(context: Context, userId: String) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("notifications_$userId", Context.MODE_PRIVATE)

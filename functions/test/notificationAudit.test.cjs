@@ -1,3 +1,5 @@
+/* Tests admin log authorization, campsite scoping, and duplicate event handling. */
+
 const {initializeApp} = require("firebase-admin/app");
 const assert = require("node:assert/strict");
 const {test} = require("node:test");
