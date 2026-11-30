@@ -2,11 +2,11 @@ package com.example.syntax_camping.dataClasses
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-/*
-* This class will handle interactions between the firebase and the datemanagers, specifically adding dates
-* @author Luke
-*/
-class DateRepository {
+/**
+ * This class will handle interactions between the firebase and the datemanagers, specifically adding dates.
+ *
+ * @author Luke
+ */class DateRepository {
     val db = FirebaseFirestore.getInstance()
     //Adds a date manager to the firebase
     fun addDateManager(

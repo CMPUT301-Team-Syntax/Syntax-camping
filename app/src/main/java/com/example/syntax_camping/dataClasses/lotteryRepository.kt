@@ -4,10 +4,14 @@ import com.example.syntax_camping.Campsite
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlin.collections.mutableListOf
-/*This repository handles the retireval of lottery information from the firebase. It works with most of the display screens to siplay the information as necessary, and also works wiht lottery, as the get lottery and getlotteries functions b
-*Both return objects of lottery type, or a list of lotteries.
-* * @author Luke
-* */
+/**
+ * This repository handles the retireval of lottery information from the firebase. It works with
+ * most of the display screens to siplay the information as necessary, and also works wiht
+ * lottery, as the get lottery and getlotteries functions both return objects of lottery type,
+ * or a list of lotteries.
+ *
+ * @author Luke
+ */
 class lotteryRepository {
     val db = FirebaseFirestore.getInstance()
     //returns all the lotteries in the database

@@ -3,11 +3,12 @@ package com.example.syntax_camping.dataClasses
 import com.example.syntax_camping.Campsite
 import com.example.syntax_camping.CampsiteRepository
 import com.example.syntax_camping.Database
-/*
-* works with any admin calls, is how the admin screens get information tied to a user
- *@author Luke and Sora
-
- * */
+/**
+ * Repository for handling administrative operations and retrieving user-associated data
+ * (such as campsites, reservations, and lotteries) for admin screens.
+ *
+ * @author Luke and Sora
+ */
 class AdminRepository {
     private val database = Database()
     private val reservationRepo = ReservationRepository()

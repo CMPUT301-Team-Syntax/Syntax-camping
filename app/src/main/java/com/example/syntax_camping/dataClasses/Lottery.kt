@@ -11,11 +11,14 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 //endTimeLottery and endTimeBooking can be found by feedinmg year monthd,day,hour minute into an object of the date to long converter class
 
-/*
-* This class works mostly with lottery repsoitroy and the database. It is how lottery objects are stored, and it works with campsite to store alsit of campsites. All fo its values are simultaneously stored in firebase to
-* save it. It works with database to  create a new timer for an automatic draw as well
-* *@author Luke
-* */
+/**
+ * This class works mostly with lotteryRepository and the database. It is how lottery objects
+ * are stored, and it works with Campsite to store a list of campsites. All of its values are
+ * simultaneously stored in Firebase to save it. It works with the database to create a new timer
+ * for an automatic draw as well.
+ *
+ * @author Luke
+ */
 class Lottery(endTimeLottery: Long, endTimeBooking:Long, numWinners: Int, campsites: MutableList<Campsite>, capacity: Int?, name: String, status: String?) {
     var lotteryId = ""
     var status = status

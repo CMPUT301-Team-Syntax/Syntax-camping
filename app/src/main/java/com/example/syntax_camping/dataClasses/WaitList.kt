@@ -4,9 +4,12 @@ import com.example.syntax_camping.Campsite
 import com.google.firebase.Timestamp
 
 /**
- * WORK IN PROGRESS.
- * Waitlist data class that is stored in a campsite.
- * The waitlist itself
+ * Manages the waitlist for a [Campsite], tracking the join timestamp and the list of
+ * waitlisted user IDs.
+ *
+ * @property campsite The campsite associated with this waitlist.
+ * @property joined The timestamp when the waitlist entry or list was created.
+ * @author Luke
  */
 class WaitList(
     val campsite: Campsite,

@@ -1,8 +1,9 @@
 package com.example.syntax_camping.dataClasses
-/*
-*The Date manager is attached to a campsite, and manages all the dates for that campsite, allowing reservations to be added and removed
-* and updating the date occupancy for it
-* @author Luke
+/**
+ * The Date manager is attached to a campsite, and manages all the dates for that campsite,
+ * allowing reservations to be added and removed and updating the date occupancy for it.
+ *
+ * @author Luke
  */
 class DateManager(dates: MutableList<Date>) {
 
