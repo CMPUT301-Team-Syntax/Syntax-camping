@@ -40,12 +40,19 @@ class Campsite(documentId: String, name: String, location: String, description: 
     private var _latitude: Double? = null    // ADDED: real map position of the address in `location`
     private var _longitude: Double? = null
 
+    private var _locationLabel = ""   // ADDED: what users see instead of the real address (optional)
+
     val name: String
         get() = _name
     val dateManager: DateManager?
         get() = _dateManager
     val location: String
         get() = _location
+    val locationLabel: String
+        get() = _locationLabel
+    // what users SEE: the owner's custom label if there is one, otherwise the real address
+    val displayLocation: String
+        get() = _locationLabel.ifBlank { _location }
     val description: String
         get() = _description
     val maxOcc: Int
@@ -161,6 +168,10 @@ class Campsite(documentId: String, name: String, location: String, description: 
     }
     fun updateLocation(newLocation: String){
         _location = newLocation
+    }
+
+    fun updateLocationLabel(newLabel: String){
+        _locationLabel = newLabel.trim()
     }
 
     // ADDED: saves where the address in `location` really is on the map

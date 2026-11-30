@@ -59,6 +59,17 @@ import com.example.syntax_camping.screens.userScreens.reservationScreens.Cancell
 import com.example.syntax_camping.screens.userScreens.reservationScreens.ReservationCsvScreen
 import com.example.syntax_camping.screens.userScreens.reservationScreens.ReservationInfoScreen
 
+/**
+ * The app's navigation graph: every screen route for users, owners and the admin.
+ *
+ * There is no admin login; admin routes (`adminBrowseCampsites`, `adminBrowseProfiles`,
+ * `adminBrowseImages`, `adminComplaints`, `adminSettings`, `adminUserInfo/{userId}`) are reached
+ * once admin mode is switched on from Settings.
+ *
+ * @param modifier modifier for the nav host
+ * @param userViewModel the signed-in user, shared with the screens that need it
+ * @author Everyone (Syntax Camping team)
+ */
 @Composable
 fun SyntaxCamping(
     modifier: Modifier = Modifier,
@@ -336,11 +347,11 @@ fun SyntaxCamping(
 
         composable("ownerReservations/{campsiteId}") { backStackEntry ->
             val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
-            OwnerReservationsScreen(navController, campsiteId)
+            OwnerReservationsScreen(navController, campsiteId, userViewModel)
         }
         composable("ownerReservation/{reservationId}") { backStackEntry ->
             val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
-            OwnerReservationInfoScreen(navController, reservationId)
+            OwnerReservationInfoScreen(navController, reservationId, userViewModel)
         }
         composable("conversation/{conversationId}") { entry ->
             val conversationId = requireNotNull(entry.arguments?.getString("conversationId"))

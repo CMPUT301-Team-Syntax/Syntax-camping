@@ -37,6 +37,22 @@ import com.google.firebase.Timestamp
 import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.dataClasses.EntrantData
 
+/**
+ * Entrant's join / leave section on the lottery screen.
+ *
+ * The button text and behaviour follow the lottery status: enter the lottery, join the waitlist,
+ * or "Lottery ended". Joining checks capacity, and the user's own list of entered lotteries is kept in
+ * sync.
+ *
+ * Test tags: `lotteryActionLoading`, `leaveLotteryButton`, `joinLotteryButton`,
+ * `lotteryStatusPopup`, `lotteryStatusPopupOk`.
+ *
+ * @param lottery the lottery to join or leave
+ * @param userId the signed-in user's id
+ * @param userViewModel used to update the user's own record, may be null
+ * @param onChanged called after a successful join or leave so the screen can refresh counts
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun LotteryEntrantSection(
     lottery: Lottery,

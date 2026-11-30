@@ -6,9 +6,16 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
+ * Works out which dates a campsite offers from the days the owner picked on the calendar.
+ *
  * mode = "available": the picked dates ARE the available dates.
  * mode = "unavailable": every date from today to 6 months ahead is available except the picked ones.
  * Dates are "dd/MM/yy".
+ *
+ * @param mode "available" or "unavailable"
+ * @param picked the dates the owner picked, as dd/MM/yy
+ * @return the available dates, as dd/MM/yy
+ * @author Uchenna Ibeziako
  */
 fun datesForMode(mode: String, picked: List<String>): List<String> {
     if (mode == "available") return picked
@@ -25,15 +32,26 @@ fun datesForMode(mode: String, picked: List<String>): List<String> {
     return result
 }
 
-/** Builds the campsite's date list. Dates that already exist keep their bookings (currentOcc); booked dates are never dropped. */
+/**
+ * Builds the campsite's date list.
+ *
+ * Dates that already exist keep their bookings (currentOcc); booked dates are never dropped.
+ *
+ * @param existing the campsite's current dates, or null for a new campsite
+ * @param availableDates the dates the campsite should now offer, as dd/MM/yy
+ * @param maxOcc maximum occupancy given to dates that are new
+ * @return the new [DateManager]
+ * @author Uchenna Ibeziako
+ */
 fun buildCampsiteDates(existing: DateManager?, availableDates: List<String>, maxOcc: Int): DateManager {
     val old = existing?.allDates ?: emptyList()
     val result = mutableListOf<Date>()
     for (dateString in availableDates) {
         result.add(old.firstOrNull { it.dateString == dateString } ?: Date(dateString, maxOcc))
     }
-    for (d in old) {
-        if (d.currentOcc > 0 && result.none { it.dateString == d.dateString }) result.add(d)
+    // keep any date that already has bookings, even if the owner no longer offers it
+    for (oldDate in old) {
+        if (oldDate.currentOcc > 0 && result.none { it.dateString == oldDate.dateString }) result.add(oldDate)
     }
     return DateManager(result)
 }

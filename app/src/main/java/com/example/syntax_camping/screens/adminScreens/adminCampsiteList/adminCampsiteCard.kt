@@ -43,8 +43,24 @@ import com.example.syntax_camping.screens.CampsiteThumbnail
 import com.example.syntax_camping.screens.Rating
 
 /**
- * Admin version of the campsite card. Looks like the owner card, but the three-dot menu
- * always shows the admin actions. Tapping the card opens the campsite as an admin.
+ * Admin version of the campsite card.
+ *
+ * Looks like the owner card, but the three-dot menu always shows the admin actions
+ * (view logs, view owner profile, view notifications and, when supplied, delete).
+ * Tapping the card opens the campsite as an admin. The card shows the campsite's real
+ * address (not the owner's custom label) on purpose.
+ *
+ * Test tags: `campsiteCardAdmin_<id>`, `campsiteTagsAdmin_<id>`, `adminCampsiteMenu_<id>`,
+ * `adminViewLogsItem`, `adminViewOwnerProfileItem`, `adminViewNotificationsItem`,
+ * `adminDeleteCampsiteItem`, `Rating`.
+ *
+ * @param campsite the campsite to show
+ * @param onClick called when the card is tapped
+ * @param onViewLogsClick called from the menu item "View logs", or null to do nothing
+ * @param onViewOwnerProfileClick called from "View owner profile", or null to do nothing
+ * @param onViewNotificationsClick called from "View notifications", or null to do nothing
+ * @param onDeleteClick when not null a red "Delete Campsite" item is shown and calls this
+ * @author Uchenna Ibeziako
  */
 @Composable
 fun CampsiteCardAdmin(
@@ -55,6 +71,7 @@ fun CampsiteCardAdmin(
     onViewNotificationsClick: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null
 ) {
+    // the campsite's lottery is loaded once per lottery id
     val lotteryId = campsite.lotteryId?.takeIf { it.isNotBlank() }
     var lottery by remember(lotteryId) { mutableStateOf<Lottery?>(null) }
     var lotteryLoaded by remember(lotteryId) { mutableStateOf(false) }
@@ -141,6 +158,7 @@ fun CampsiteCardAdmin(
                     )
                 }
 
+                // one line saying where the lottery is up to
                 val shownLottery = lottery
                 val lotteryText = when {
                     lotteryId == null -> "No lottery available"
@@ -223,5 +241,10 @@ fun CampsiteCardAdmin(
     }
 }
 
+/**
+ * Whole days from now until [timeMillis], never below zero.
+ *
+ * @author Uchenna Ibeziako
+ */
 private fun daysUntil(timeMillis: Long): Long =
     ((timeMillis - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)

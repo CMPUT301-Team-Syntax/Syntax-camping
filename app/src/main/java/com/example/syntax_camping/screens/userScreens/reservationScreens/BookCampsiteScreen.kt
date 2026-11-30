@@ -29,19 +29,51 @@ import com.example.syntax_camping.dataClasses.lotteryRepository
 import com.example.syntax_camping.screens.CalenderVeiw
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
+import com.example.syntax_camping.screens.userScreens.ReservationConfirmedContent
+import com.example.syntax_camping.screens.userScreens.ReservationConfirmationControls
 import com.example.syntax_camping.ui.components.PromptCsvDownload
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private const val ONE_HOUR_MS = 3_600_000L
+/**
+ * One hour in milliseconds. The booking deadline is treated as this much later than stored.
+ *
+ * @author Luke Salonka
+ */
+private const val oneHourMs = 3_600_000L
 private val bookingFormat = DateTimeFormatter.ofPattern("dd/MM/yy")
 private val typedFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-/** True if this user already pressed Accept on the win popup for this lottery (saved on the phone by LotteryWinnerSection). */
+/**
+ * True if this user already pressed Accept on the win popup for this lottery
+ * (saved on the phone by [com.example.syntax_camping.screens.ownerScreens.lotteryScreens.LotteryWinnerSection]).
+ *
+ * @param context any context, used to read the saved choice
+ * @param lotteryId the lottery that was won
+ * @param userId the signed-in user's id
+ * @author Uchenna Ibeziako
+ */
 fun winnerAccepted(context: Context, lotteryId: String, userId: String): Boolean =
     context.getSharedPreferences("lotteryAccepts", Context.MODE_PRIVATE)
         .getBoolean("accepted_${lotteryId}_$userId", false)
 
+/**
+ * Booking screen for a lottery winner: pick a run of offered dates (tapping the calendar or typing
+ * them), choose guests and booking name, accept the rules, and confirm.
+ *
+ * Booking is only allowed while the user is a pending winner, has accepted the win, and the booking
+ * window is still open. Every picked date must be offered, in the future and have spots left.
+ *
+ * Test tags: `bookingNotAllowedText`, `spotsLeftText`, `bookingError`, `startDateInput`,
+ * `endDateInput`, `rangeError`, `continueBookingButton`, `guestsMinus`, `guestsCount`, `guestsPlus`,
+ * `bookingNameInput`, `changeDatesButton`.
+ *
+ * @param navController used for the bars and navigation
+ * @param campsiteId the campsite being booked
+ * @param lotteryId the lottery that was won
+ * @param userViewModel the signed-in user
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun BookCampsiteScreen(
     navController: NavController,
@@ -126,7 +158,7 @@ fun BookCampsiteScreen(
     else maxOf(1, minOf(c.maxOcc, rangeDays.minOf { spotsLeft(it) }))
     val shownGuests = guests.coerceIn(1, maxGuests)
 
-    val effectiveBookingEnd = lot?.endTimeBooking?.plus(ONE_HOUR_MS) ?: 0L
+    val effectiveBookingEnd = lot?.endTimeBooking?.plus(oneHourMs) ?: 0L
     val windowOpen = lot != null &&
             myStatus == "pending" &&
             winnerAccepted(context, lot.lotteryId, userViewModel.deviceId) &&

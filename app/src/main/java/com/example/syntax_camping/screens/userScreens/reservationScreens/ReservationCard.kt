@@ -23,26 +23,43 @@ import androidx.compose.ui.unit.sp
 import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.dataClasses.ReservationRepository
 
-/** Loads the reservation by id, then shows it. Use this in lists of reservation ids. */
+/**
+ * Loads the reservation by id, then shows it. Use this in lists of reservation ids.
+ *
+ * @param reservationId id of the reservation to load
+ * @param onClick called with the loaded reservation when the card is tapped
+ * @param modifier modifier for the card
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun ReservationCard(
     reservationId: String,
     onClick: (Reservation) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var res by remember(reservationId) { mutableStateOf<Reservation?>(null) }
+    var loadedReservation by remember(reservationId) { mutableStateOf<Reservation?>(null) }
     LaunchedEffect(reservationId) {
-        ReservationRepository().getReservation(reservationId) { res = it }
+        ReservationRepository().getReservation(reservationId) { loadedReservation = it }
     }
     ReservationCard(
-        reservation = res,
+        reservation = loadedReservation,
         reservationId = reservationId,
         onClick = onClick,
         modifier = modifier
     )
 }
 
-/** Shows a reservation you already have (null shows "Loading..."). */
+/**
+ * Shows a reservation you already have (null shows "Loading...").
+ *
+ * Test tags: `reservationCard_<id>`, `reservationBookingName_<id>`.
+ *
+ * @param reservation the reservation to show, or null while it is loading
+ * @param reservationId id used in the test tags
+ * @param onClick called with the reservation when the card is tapped (ignored while loading)
+ * @param modifier modifier for the card
+ * @author Uchenna Ibeziako
+ */
 @Composable
 fun ReservationCard(
     reservation: Reservation?,
