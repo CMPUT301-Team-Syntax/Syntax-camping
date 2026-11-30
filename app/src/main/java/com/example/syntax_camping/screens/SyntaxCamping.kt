@@ -192,6 +192,9 @@ fun SyntaxCamping(
         composable("campsiteMessages") {
             CampsiteMessagesScreen(navController, userViewModel)
         }
+        composable("adminMessages") {
+            CampsiteMessagesScreen(navController, userViewModel, true)
+        }
         composable("CreateLottery") {
             LotteryEditScreen(
                 navController,

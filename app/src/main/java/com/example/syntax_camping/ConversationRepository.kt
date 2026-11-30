@@ -77,16 +77,21 @@ object ConversationRepository {
     fun refreshConversationCache(
         deviceId: String,
         onSuccess: (List<Conversation>) -> Unit,
-        onError: (Exception) -> Unit
+        onError: (Exception) -> Unit,
+        adminMode: Boolean = false
     ) {
 
         // make sure that we don't overwrite our cache with an empty list if error getting data
         val version = ++refreshVersion
 
-        FirebaseFirestore.getInstance()
-            .collection("conversations")
-            .whereArrayContains("participants", deviceId)
-            .get()
+        val collection = FirebaseFirestore.getInstance().collection("conversations")
+        val query = if (adminMode) {
+            collection
+        } else {
+            collection.whereArrayContains("participants", deviceId)
+        }
+
+        query.get()
             .addOnSuccessListener { snapshot ->
                 if (version != refreshVersion) return@addOnSuccessListener
 
@@ -107,8 +112,10 @@ object ConversationRepository {
                                 loaded.add(conversation)
 
                                 if (loaded.size == snapshot.size()) {
-                                    _conversations = loaded.toMutableList()
-                                    onSuccess(_conversations)
+                                    if (!adminMode) {
+                                        _conversations = loaded.toMutableList()
+                                    }
+                                    onSuccess(loaded.toList())
                                 }
                             }
                         },

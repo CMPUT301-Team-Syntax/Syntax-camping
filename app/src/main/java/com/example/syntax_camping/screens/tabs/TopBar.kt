@@ -110,7 +110,15 @@ fun TopBar(navController: NavController){
                     tint = Color.White
                 )
             }
-            IconButton(onClick = {navController.navigate( "campsiteMessages")},
+            IconButton(
+                onClick = {
+                    val currentRoute = currentEntry?.destination?.route
+                    val adminMode = currentRoute?.startsWith("admin") == true
+                    val messagesRoute = if (adminMode) "adminMessages" else "campsiteMessages"
+                    navController.navigate(messagesRoute) {
+                        launchSingleTop = true
+                    }
+                          },
                 modifier = Modifier.size(40 .dp)) {
                 Icon(
                     painter = painterResource(id = R.drawable.messenger),
