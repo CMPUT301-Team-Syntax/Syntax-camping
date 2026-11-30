@@ -31,7 +31,10 @@ import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-
+/*
+* Test cases for the reservations classes and csv files
+* @author Luke
+ */
 @RunWith(AndroidJUnit4::class)
 class ReservationBackendAndCsvTest {
 

@@ -1,6 +1,9 @@
 import { onDocumentUpdated, onDocumentCreated } from "firebase-functions/v2/firestore";
 import { getFirestore } from "firebase-admin/firestore";
-
+/*
+*HTis script handles winner draws, as well as watching of winner numbers to handle new draws if necessary(new person jions or a reservaotion is rejected)
+@ author Luke
+*/
 const db = getFirestore();
 
 async function selectReplacement(

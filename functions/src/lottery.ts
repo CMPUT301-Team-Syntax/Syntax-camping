@@ -2,7 +2,10 @@ import {onDocumentCreated} from "firebase-functions/v2/firestore";
 import {onTaskDispatched} from "firebase-functions/v2/tasks";
 import {getFunctions} from "firebase-admin/functions";
 import {getFirestore, FieldValue} from "firebase-admin/firestore";
-
+/*
+*This script handles a lot of the lottery scheduling and functions that occur when lottery times a reached
+*@author Luke
+*/
 const db = getFirestore();
 const MAX_TASK_WINDOW_MS = 700 * 60 * 60 * 1000; // 700 hours (~29.1 days, under Cloud Tasks' 720-hour limit)
 

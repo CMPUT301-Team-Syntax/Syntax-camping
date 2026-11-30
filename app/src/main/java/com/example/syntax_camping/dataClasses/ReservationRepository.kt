@@ -5,6 +5,11 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
+/*
+* THis repository handles everything to do wiht reservations, from cancelling a reservation, creating one in the firebase, getting certain kinds of reservation(
+* past, current, rejected etc) with seperate geter functions for campsite owneres and entrants
+* * @author Luke
+ */
 
 class ReservationRepository {
     val db = FirebaseFirestore.getInstance()

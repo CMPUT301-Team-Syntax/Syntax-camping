@@ -6,7 +6,9 @@ import {
 import {onDocumentCreated, onDocumentUpdated, onDocumentWritten} from "firebase-functions/v2/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {sendPushToUser} from "./notifications";
-
+/* THis function handles correct storage of notifiaction logs, as well as some sending of notification calls
+*@author Kaito, wiht modifications by Luke to handle out of app notifications
+*/
 const db = getFirestore();
 const pageSize = 50;
 type Scope = "campsite" | "owner";

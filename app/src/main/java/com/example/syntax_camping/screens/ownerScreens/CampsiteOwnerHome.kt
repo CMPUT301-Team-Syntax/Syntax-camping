@@ -43,12 +43,15 @@ import com.example.syntax_camping.CampsiteRepository
 import com.example.syntax_camping.R
 import com.example.syntax_camping.UserViewModel
 import com.example.syntax_camping.dataClasses.Lottery
+import com.example.syntax_camping.dataClasses.NotificationLogScope
 import com.example.syntax_camping.dataClasses.lotteryRepository
+import com.example.syntax_camping.globalDeviceId
+import com.example.syntax_camping.screens.adminScreens.openAdminNotificationLogs
+import com.example.syntax_camping.screens.filterOwnedCampsites
+import com.example.syntax_camping.screens.ownerScreens.lotteryScreens.lotteryList.CampsiteLotteryCardView
 import com.example.syntax_camping.screens.ownerScreens.ownerCampsiteList.CampsiteListScreenOwner
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
-import com.example.syntax_camping.screens.filterOwnedCampsites
-import com.example.syntax_camping.screens.ownerScreens.lotteryScreens.lotteryList.CampsiteLotteryCardView
 
 @Composable
 fun CampsiteOwnerHome(
@@ -59,11 +62,13 @@ fun CampsiteOwnerHome(
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
     var noLotteryAvailable by remember { mutableStateOf(false) }
-    var lotteriesOwned = remember { mutableStateListOf<Lottery>() }
+    val lotteriesOwned = remember { mutableStateListOf<Lottery>() }
     var ownerCampsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    //  Trigger a database refresh every time this screen appears
+    val ownerId = userViewModel.deviceId.ifBlank { globalDeviceId }
+
+    // Trigger a database refresh every time this screen appears
     LaunchedEffect(Unit) {
         isLoading = true
         CampsiteRepository.refreshCampsiteCache { success ->
@@ -76,7 +81,7 @@ fun CampsiteOwnerHome(
 
     val myCampsites = filterOwnedCampsites(ownerCampsites, userViewModel.currentUser?.ownerData)
 
-    var filteredCampsiteList = myCampsites.filter { campsite ->
+    val filteredCampsiteList = myCampsites.filter { campsite ->
         campsite.lotteryId.isNullOrBlank()
     }
     val myLotteryIds = myCampsites
@@ -94,42 +99,37 @@ fun CampsiteOwnerHome(
         }
     }
 
-
     val scrollState = rememberScrollState()
-
-
-
-
 
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White) // Set the background color to white
+            .background(Color.White)
             .testTag("ownerHomeScreen"),
         containerColor = Color.White,
-        topBar = { // top bar with back button and notification icon
-            TopBar(
-                navController
-            )
+        topBar = {
+            TopBar(navController)
         },
         bottomBar = {
             CustomBottomBar(navController, "CampsiteOwnerHome")
         }
     ) { innerPadding ->
 
-        Column( modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
             Box(modifier = Modifier.weight(1f)) {
-                if (isLoading|| userViewModel.currentUser == null) {
+                if (isLoading || userViewModel.currentUser == null) {
                     CircularProgressIndicator(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .testTag("ownerLoading"))
+                            .testTag("ownerLoading")
+                    )
                 } else if (myCampsites.isNotEmpty()) {
 
                     Column(
@@ -142,7 +142,6 @@ fun CampsiteOwnerHome(
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .fillMaxWidth()
                                 .background(Color.White),
-
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -159,9 +158,7 @@ fun CampsiteOwnerHome(
                                         .width(160.dp)
                                         .height(44.dp)
                                         .testTag("ownerThreeDotsMenu")
-                                    ,
-
-                                    ) {
+                                ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.more_vertical),
                                         contentDescription = "add info",
@@ -192,7 +189,6 @@ fun CampsiteOwnerHome(
                                     DropdownMenuItem(
                                         text = { Text("Add Lottery") },
                                         modifier = Modifier.testTag("addLotteryMenuItem"),
-
                                         leadingIcon = {
                                             Icon(
                                                 painter = painterResource(id = R.drawable.lottery),
@@ -200,7 +196,6 @@ fun CampsiteOwnerHome(
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         },
-
                                         onClick = {
                                             if (filteredCampsiteList.isNotEmpty()) {
                                                 isMenuExpanded = false
@@ -208,6 +203,28 @@ fun CampsiteOwnerHome(
                                             } else {
                                                 isMenuExpanded = false
                                                 noLotteryAvailable = true
+                                            }
+                                        }
+                                    )
+
+                                    DropdownMenuItem(
+                                        text = { Text("View Notification Logs") },
+                                        modifier = Modifier.testTag("viewNotificationLogsMenuItem"),
+                                        leadingIcon = {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.lottery),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        },
+                                        onClick = {
+                                            isMenuExpanded = false
+                                            if (ownerId.isNotBlank()) {
+                                                navController.openAdminNotificationLogs(
+                                                    scope = NotificationLogScope.OWNER,
+                                                    id = ownerId,
+                                                    isOwnerView = true
+                                                )
                                             }
                                         }
                                     )
@@ -235,10 +252,9 @@ fun CampsiteOwnerHome(
                                 text = "Your Campsites",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
-
                             )
 
-                            Box (modifier = Modifier.testTag("ownerCampsiteList")){
+                            Box(modifier = Modifier.testTag("ownerCampsiteList")) {
                                 CampsiteListScreenOwner(
                                     campsiteList = myCampsites,
                                     onItemClick = { clickedId ->
@@ -256,22 +272,19 @@ fun CampsiteOwnerHome(
                             }
                         }
                     }
-                }else {
+                } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Absolute.spacedBy(15.dp)
                     ) {
                         Text("Add new Campsite")
 
-                        IconButton(onClick = { onEditCampsite(null) },
-                            modifier = Modifier.
-                            size(40.dp)
+                        IconButton(
+                            onClick = { onEditCampsite(null) },
+                            modifier = Modifier
+                                .size(40.dp)
                                 .testTag("addCampsiteButton")
-
-                        )
-
-
-                        {
+                        ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.add),
                                 contentDescription = "add campsite",

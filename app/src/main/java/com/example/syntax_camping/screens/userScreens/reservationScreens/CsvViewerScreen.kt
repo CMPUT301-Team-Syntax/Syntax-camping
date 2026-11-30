@@ -37,6 +37,7 @@ import com.example.syntax_camping.ui.components.PromptCsvDownload
 /**
  * Shows a reservation CSV as text, with a Download button.
  * details = extra lines shown above the CSV (label to value).
+ * @author Luke Salonka
  */
 @Composable
 fun CsvViewerScreen(

@@ -1,7 +1,9 @@
 import {createHash} from "node:crypto";
 import {getFirestore} from "firebase-admin/firestore";
 import {getMessaging} from "firebase-admin/messaging";
-
+/*
+*This handles the pushing of actual notifications to other devices
+*/
 const db = getFirestore();
 const messaging = getMessaging();
 

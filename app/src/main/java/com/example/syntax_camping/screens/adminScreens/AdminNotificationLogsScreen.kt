@@ -39,22 +39,36 @@ import com.example.syntax_camping.dataClasses.NotificationLogEntry
 import com.example.syntax_camping.dataClasses.NotificationLogPage
 import com.example.syntax_camping.dataClasses.NotificationLogScope
 import com.example.syntax_camping.screens.tabs.AdminBottomBar
+import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
 import java.text.DateFormat
 import java.util.Date
 
-internal fun NavController.openAdminNotificationLogs(scope: NotificationLogScope, id: String) {
+internal fun NavController.openAdminNotificationLogs(
+    scope: NotificationLogScope,
+    id: String,
+    isOwnerView: Boolean = false
+) {
     if (id.isBlank()) return
-    navigate("adminNotificationLogs/${scope.route}/${Uri.encode(id)}") { launchSingleTop = true }
+    navigate("adminNotificationLogs/${scope.route}/${Uri.encode(id)}?ownerView=$isOwnerView") {
+        launchSingleTop = true
+    }
 }
 
 internal fun NavGraphBuilder.adminNotificationLogsDestination(navController: NavController) {
-    composable("adminNotificationLogs/{scope}/{id}") { entry ->
+    composable("adminNotificationLogs/{scope}/{id}?ownerView={ownerView}") { entry ->
         val id = entry.arguments?.getString("id").orEmpty()
         val scope = NotificationLogScope.entries.find { it.route == entry.arguments?.getString("scope") }
+        val isOwnerView = entry.arguments?.getString("ownerView")?.toBoolean() ?: false
         if (scope != null && id.isNotBlank()) {
             val repository = remember { AdminNotificationLogsRepository() }
-            AdminNotificationLogsScreen(navController, scope, id, repository::load)
+            AdminNotificationLogsScreen(
+                navController = navController,
+                scope = scope,
+                id = id,
+                isOwnerView = isOwnerView,
+                load = repository::load
+            )
         }
     }
 }
@@ -64,6 +78,7 @@ internal fun AdminNotificationLogsScreen(
     navController: NavController,
     scope: NotificationLogScope,
     id: String,
+    isOwnerView: Boolean = false,
     load: suspend (NotificationLogScope, String, NotificationLogCursor?) -> Result<NotificationLogPage>
 ) {
     var page by remember(scope, id) { mutableStateOf<NotificationLogPage?>(null) }
@@ -89,8 +104,18 @@ internal fun AdminNotificationLogsScreen(
         containerColor = Color(0xFFF5F5F5),
         topBar = { TopBar(navController) },
         bottomBar = {
-            AdminBottomBar(navController, currentRoute =
-                if (scope == NotificationLogScope.CAMPSITE) "adminBrowseCampsites" else "adminBrowseProfiles")
+            if (isOwnerView) {
+                CustomBottomBar(navController, currentRoute = "CampsiteOwnerHome")
+            } else {
+                AdminBottomBar(
+                    navController,
+                    currentRoute = if (scope == NotificationLogScope.CAMPSITE) {
+                        "adminBrowseCampsites"
+                    } else {
+                        "adminBrowseProfiles"
+                    }
+                )
+            }
         }
     ) { padding ->
         val result = page
