@@ -203,6 +203,7 @@ fun SettingsScreen(
                     label = "Switch back to user mode",
                     modifier = Modifier.testTag("settingsSwitchToUserMode"),
                     onClick = {
+                        userViewModel.exitAdminMode()
                         navController.navigate("Search") {
                             popUpTo("Search") { inclusive = false }
                             launchSingleTop = true
@@ -242,6 +243,7 @@ fun SettingsScreen(
                     TextButton(
                         onClick = {
                             showAdminDialog = false
+                            userViewModel.enterAdminMode()
                             navController.navigate("adminBrowseCampsites") { launchSingleTop = true }
                         },
                         modifier = Modifier.testTag("adminLoginYes")
