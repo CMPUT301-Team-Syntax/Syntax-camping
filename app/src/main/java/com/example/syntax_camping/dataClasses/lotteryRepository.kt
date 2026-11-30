@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlin.collections.mutableListOf
 /*This repository handles the retireval of lottery information from the firebase. It works with most of the display screens to siplay the information as necessary, and also works wiht lottery, as the get lottery and getlotteries functions b
 *Both return objects of lottery type, or a list of lotteries.
+* * @author Luke
 * */
 class lotteryRepository {
     val db = FirebaseFirestore.getInstance()
@@ -52,7 +53,7 @@ class lotteryRepository {
                 callback(mutableListOf())
             }
     }
-
+    //gets a specific lottery from firebase based on a lottery id
     fun getLottery(lotteryId: String, callback: (Lottery?) -> Unit) {
         var lottery: Lottery? = null
         val campsites = mutableListOf<Campsite>()

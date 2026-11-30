@@ -12,7 +12,10 @@ import java.sql.Timestamp as jsqlTimestamp
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-
+/*
+* Handles the backednd testing for a lot of the lottery funcctions
+* @author Luke Salonka
+ */
 class LotteryTesting {
     private lateinit var testCampsite: Campsite
     private lateinit var db: Database

@@ -1,5 +1,9 @@
 package com.example.syntax_camping.dataClasses
-
+/*
+*The Date manager is attached to a campsite, and manages all the dates for that campsite, allowing reservations to be added and removed
+* and updating the date occupancy for it
+* @author Luke
+ */
 class DateManager(dates: MutableList<Date>) {
 
     private var _ownerSelectedDates = dates
@@ -21,7 +25,7 @@ class DateManager(dates: MutableList<Date>) {
     // ADDED: every date this manager holds, full or not, so the repository can save them all
     val allDates: List<Date>
         get() = _ownerSelectedDates
-
+    //updates the filled ddates to keep track of which dates are full
     fun updateFilledDates(){
         _filledDates.clear()
         for(date in _ownerSelectedDates){
@@ -30,6 +34,7 @@ class DateManager(dates: MutableList<Date>) {
             }
         }
     }
+    //updates the dates of what is available
     fun updateAvailableDates(){
         _availableDates.clear()
         for(date in _ownerSelectedDates){
@@ -38,6 +43,7 @@ class DateManager(dates: MutableList<Date>) {
             }
         }
     }
+    //adds a reservation with the appropriate dates being updated for current capacity
     fun addReservation(dateToAddString: String, peopleWith: Int):Boolean{
         for(date in _ownerSelectedDates){
             if(date.dateString == dateToAddString){
@@ -51,6 +57,7 @@ class DateManager(dates: MutableList<Date>) {
         }
         return false
     }
+    //removes from current occupancy all the people in a reservation on appropriate dates
     fun removeReservation(dateToAddString: String, peopleLeaving: Int):Boolean{
         for(date in _ownerSelectedDates){
             if(date.dateString == dateToAddString){
