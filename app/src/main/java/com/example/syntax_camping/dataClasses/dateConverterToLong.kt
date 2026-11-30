@@ -4,10 +4,11 @@ import android.icu.util.Calendar
 import android.icu.util.TimeZone
 import java.sql.Timestamp
 
-/*
+/**
 * THis class converts a long to a timestamp or vice versa, works wiht the lottery systems to convert entered times to longs for use in the google cloud funvtions
-* * then works with several of the screens to convert back to timestamps for readability
-* @author Luke
+*  then works with several of the screens to convert back to timestamps for readability
+*
+ * @author Luke
  */
 class dateConverterToLong(
                          ){

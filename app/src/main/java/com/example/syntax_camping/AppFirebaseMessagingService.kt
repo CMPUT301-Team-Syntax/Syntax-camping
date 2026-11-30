@@ -20,9 +20,15 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
-/*
-* THis file handles all FSM notification pushing, as well as helps track/save/ get notification preferences, and only runs if opted in for notifications. IT
-* also helps with unique FCM token generation to allow for message recieval for the app
+/**
+ * Handles Firebase Cloud Messaging (FCM) push notifications, manages local opt-in/opt-out
+ * notification preferences, and syncs or removes unique FCM device tokens in Firestore.
+ *
+ * When a message arrives (and the user has not opted out), it forwards the alert to the
+ * in-app [NotificationInbox] and displays an Android system notification via a high-priority
+ * [NotificationChannel].
+ *
+ * @author Luke
  */
 
 class AppFirebaseMessagingService : FirebaseMessagingService() {

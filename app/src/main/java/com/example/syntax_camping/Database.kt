@@ -25,9 +25,14 @@ import java.util.UUID
 import com.example.syntax_camping.dataClasses.Review
 import com.google.firebase.firestore.SetOptions
 
-// class Database
-// author: Andrew, Luke, Sora
-// a class used to handle all database data requests
+/**
+ * Handles all Firebase Firestore and Firebase Storage requests for the application, including
+ * user profiles, campsites, ratings, lottery timers/entries, and image uploads.
+ *
+ * Most operations execute asynchronously and return results via callbacks.
+ *
+ * @author Andrew, Luke, Sora
+ */
 
 // NOTE: we must use callbacks as firebase calls are asynchronous
 // usage:

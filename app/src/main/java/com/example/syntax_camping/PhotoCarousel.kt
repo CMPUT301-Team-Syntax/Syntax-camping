@@ -22,9 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.Arrangement
-/*
- *SO this photo carousel class takes in a list of uri photos as an argument and then has several functions allowing for the movement through of that list.
- * It also has a composable function built into it for displaying the photocarousel, which takes as argument an object of the photo carousel class(It needs to know what photocarousel it is moving through)
+/**
+ * SO this photo carousel class takes in a list of uri photos as an argument and then has several
+ * functions allowing for the movement through of that list. It also has a composable function
+ * built into it for displaying the photocarousel, which takes as argument an object of the photo
+ * carousel class (It needs to know what photocarousel it is moving through).
+ *
  * @author Luke
  */
 class PhotoCarousel(images: List<Uri>) {

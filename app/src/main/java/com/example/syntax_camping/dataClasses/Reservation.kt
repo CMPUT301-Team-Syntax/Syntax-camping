@@ -4,7 +4,8 @@ import com.google.firebase.Timestamp
 import com.example.syntax_camping.Campsite
 /**
  * This class represents a reservation, and has funcitons that help with creating, editing, and deleting a reservation, both by cmapsite owner and entrant
- * @author Luke
+ *
+ *  @author Luke
  */
 data class Reservation (
     val campsite: Campsite,

@@ -1,7 +1,9 @@
 package com.example.syntax_camping.dataClasses
-/*
-*This class handles the inbetween when a user has won a lottery but not made a reservation, it tracks which lottery that user has won.
-* @ author Luke
+/**
+ * This class handles the inbetween when a user has won a lottery but not made a reservation,
+ * it tracks which lottery that user has won.
+ *
+ * @author Luke
  */
 class PendingConfirmation(val pendingId: String, val lotteryId: String, val userId: String) {
     val lrepo = lotteryRepository()

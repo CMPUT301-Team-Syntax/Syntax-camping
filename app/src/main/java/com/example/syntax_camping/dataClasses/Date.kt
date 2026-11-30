@@ -1,9 +1,11 @@
 package com.example.syntax_camping.dataClasses
-/*
-* This Date calss works with the date manager to track max occupancy and current occupancy for a date.
-* @author Luke
+/**
+ * Tracks maximum and current occupancy for a specific date, working alongside the date manager.
+ *
+ * @property dateString The date represented as a string.
+ * @property maxOcc The maximum occupancy allowed for this date.
+ * @author Luke
  */
-
 class Date(date: String, maxOcc: Int) {
     var currentOcc = 0
     var dateString = date

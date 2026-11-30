@@ -11,14 +11,17 @@ import com.example.syntax_camping.dataClasses.DateManager
 import com.example.syntax_camping.dataClasses.DateRepository
 import com.example.syntax_camping.dataClasses.Reservation
 import com.example.syntax_camping.dataClasses.Review
-/*
-* THis class is dedicated to the campsite object. It is how all of the data about how a campsite is stored,
-* and contains functions to update it and to help display it(most of the dispalying of it has to do with the image list)
-* This object is used in many places, by lottery to store a list of campsites, hte id's from it are stored by a campsite owner to store all their owned campsites, the campsite repository retrieves objects of this
-* type for use in the app, and the database uploads objects of this type to be stored in firebase. Many of the screens also use it to find information they need to display about a campsite
- *@author Luke
- * */
-
+/**
+ * THis class is dedicated to the campsite object. It is how all of the data about how a campsite
+ * is stored, and contains functions to update it and to help display it (most of the dispalying
+ * of it has to do with the image list). This object is used in many places, by lottery to store
+ * a list of campsites, hte id's from it are stored by a campsite owner to store all their owned
+ * campsites, the campsite repository retrieves objects of this type for use in the app, and the
+ * database uploads objects of this type to be stored in firebase. Many of the screens also use it
+ * to find information they need to display about a campsite.
+ *
+ * @author Luke
+ */
 class Campsite(documentId: String, name: String, location: String, description: String, maxOcc: Int, tags: MutableList<String>, rating: Double, images: MutableList<String> = mutableListOf<String>(), /*mapLocation<MapLocation> */) {
     //Please note whoever implements the ability to go in and out of campsite page, when ever they click details should reset campsite carousel index
     private var _hasQRCode = false
