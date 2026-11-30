@@ -54,7 +54,7 @@ fun PastReservationsScreen(
     var loaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(userViewModel.deviceId) {
-        repo.getCompletedReservationsForUser(userViewModel.deviceId) { list ->
+        repo.getPastReservationsForUser(userViewModel.deviceId) { list ->
             reservations = list.sortedByDescending { lastDateMillis(it) }   // most recent first
             loaded = true
         }

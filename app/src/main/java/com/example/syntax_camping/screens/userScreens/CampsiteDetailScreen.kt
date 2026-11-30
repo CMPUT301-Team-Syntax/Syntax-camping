@@ -491,11 +491,12 @@ fun CampsiteDetailsScreen(
                                     val parsedRating = userReviewString.toDoubleOrNull()
                                     if (parsedRating != null) {
                                         if (parsedRating in 0.0..5.0) {
+                                            val myName = userViewModel.currentUser?.name?.trim().orEmpty()
                                             val newReview = Review(
                                                 parsedRating,
                                                 userViewModel.deviceId,
                                                 userReviewTextString.trim(),
-                                                userViewModel.currentUser?.name ?: "",
+                                                myName,
                                                 System.currentTimeMillis()
                                             )
                                             if (myReview == null) {
@@ -593,6 +594,8 @@ fun CampsiteDetailsScreen(
                         .sortedByDescending { it.userId == userViewModel.deviceId }
                         .forEach { r ->
                             val isMine = r.userId == userViewModel.deviceId
+                            val shownName = (if (isMine) userViewModel.currentUser?.name?.takeIf { it.isNotBlank() } else null)
+                                ?: r.reviewerName.ifBlank { "Camper" }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -608,7 +611,7 @@ fun CampsiteDetailsScreen(
                                 ) {
                                     Column {
                                         Text(
-                                            text = r.reviewerName.ifBlank { "Camper" } + (if (isMine) " (you)" else ""),
+                                            text = shownName + (if (isMine) " (you)" else ""),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             modifier = Modifier.testTag("reviewerName_${r.userId}")
