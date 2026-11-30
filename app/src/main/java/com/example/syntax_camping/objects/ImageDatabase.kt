@@ -8,11 +8,17 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
 import com.google.android.gms.tasks.Tasks
 
-//Author: Sorachat Chaichana
-//Date: 2026-11-26
-//Object class to handle getting image from Firebase Storage for admin's image browsing screen.
-//Since firebase will take time to actually load and functions depend on things to load first,
-//suspended functions is just to make it pause its execution until an operation finishes or something.
+/**
+ * @author Sorachat Chaichana
+ * Date: 2026-11-26
+ *
+ * Object responsible for retrieving, managing, and deleting images stored in Firebase Storage.
+ * Primarily supports the admin's image browsing screen and
+ * the removal of images associated with users and campsites.
+ *
+ * Suspended functions allow asynchronous Firebase operations to complete
+ * without blocking the calling thread.
+ */
 object ImageDatabase {
 
     private val storage = FirebaseStorage.getInstance(
@@ -53,12 +59,19 @@ object ImageDatabase {
         return images
     }
 
-    //Gets all images from campsites and users folder
-    suspend fun getAllImages(): List<StoredImage> {
+    /**
+     * Retrieves all images associated with users and campsites.
+     * @return A combined list of [StoredImage] objects from both storage categories.
+     */
+    suspend fun getAllImages(): List<StoredImage> {    suspend fun getAllImages(): List<StoredImage> {
         return getImages("campsites") + getImages("users")
     }
 
-    //Retrieve the name of the owner/campsite depending on its catagory.
+    /**
+     * Retrieves all images stored within a specified category in Firebase Storage.
+     * @param category The storage category, such as "users" or "campsites".
+     * @return A list of [StoredImage] objects belonging to the specified category.
+     */
     suspend fun getImageOwnerName(image: StoredImage): String {
 
         val document = FirebaseFirestore.getInstance()
@@ -74,7 +87,14 @@ object ImageDatabase {
         }
     }
 
-    //Function to delete image from Firebase storage (and Url links in firestore)
+        /**
+         * Deletes an individual image from Firebase Storage and removes its
+         * associated download URL reference from Firestore.
+         * For campsite images, the download URL is removed from the images list.
+         * For user images, the profile image URL is cleared if it matches
+         * the deleted image.
+         * @param image The stored image to be deleted.
+         */
     suspend fun deleteImage(image: StoredImage) {
         val db = FirebaseFirestore.getInstance()
         val documentRef = db.collection(image.category)
@@ -103,6 +123,14 @@ object ImageDatabase {
         storageRef.child(image.storagePath).delete().await()
     }
 
+        /**
+         * Deletes all image files directly stored within a specified user's
+         * or campsite's storage folder.
+         * @param category The storage category, either "users" or "campsites".
+         * @param parentId The unique identifier of the associated user or campsite.
+         * @param onComplete Callback invoked with true if all image deletions
+         * succeed, or false if validation or a Firebase operation fails.
+         */
     fun deleteImages(
         category: String,
         parentId: String,

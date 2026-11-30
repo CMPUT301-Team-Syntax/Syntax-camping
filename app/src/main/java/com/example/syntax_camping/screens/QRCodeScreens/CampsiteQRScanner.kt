@@ -13,11 +13,12 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.barcode.common.Barcode
 
 
-//Author:Sorachat Chaichana
-//Date: 2026-11-19
-//Composable function to scan a QR code and brings you to the campsite screen.
-//Returns a true/false callback based if it works or not.
-
+/**
+ * @author:Sorachat Chaichana
+ * Date: 2026-11-19
+ * Opens Google's QR code scanner and reads a campsite ID.
+ * Calls onCampsiteScanned with the ID when a valid Syntax Camping QR code is scanned.
+ */
 @Composable
 fun CampsiteQRScanner(onCampsiteScanned: (String) -> Unit) {
     val context = LocalContext.current

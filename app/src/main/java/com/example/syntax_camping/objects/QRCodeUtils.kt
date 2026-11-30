@@ -7,10 +7,13 @@ import com.google.zxing.qrcode.QRCodeWriter
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
 
-//AUTHOR: Sorachat Chaichana
-//Date: 2026-11-19
-//Object class specifically just for QR code generation.
-
+/**
+ * @author Sorachat Chaichana
+ * Date: 2026-11-19
+ * Object class specifically just for QR code generation.
+ * Uses the ZXing library to encode campsite identifiers into QR codes
+ * that can be scanned by the Syntax Camping application.
+ */
 object QRCodeUtils {
     fun generateCampsiteQRCode(campsiteId: String): Bitmap {
         val size = 512  //Max resolution of qr code (512 by 512 pixels as of now.)
