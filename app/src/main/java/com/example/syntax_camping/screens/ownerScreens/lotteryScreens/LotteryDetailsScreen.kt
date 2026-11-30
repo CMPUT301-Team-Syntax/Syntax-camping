@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
 
 private const val ONE_HOUR_MS = 3_600_000L
 
@@ -185,7 +186,16 @@ fun LotteryDetailsScreen(
             .background(Color(0xFFF4E8D5)),
         containerColor = Color(0xFFF4E8D5),
         topBar = { TopBar(navController) },
-        bottomBar = { CustomBottomBar(navController, "LotteryDetails", Color(0xFF3E6B68)) }
+        bottomBar = {
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(
+                    navController = navController,
+                    currentRoute = "adminBrowseCampsites"
+                )
+            } else {
+                CustomBottomBar(navController, "LotteryDetails", Color(0xFF3E6B68))
+            }
+        }
     ) { innerPadding ->
         if (isLoading) {
             Box(

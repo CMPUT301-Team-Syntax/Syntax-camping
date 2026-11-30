@@ -9,9 +9,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.example.syntax_camping.objects.QRCodeUtils
 
-//AUTHOR: Sorachat Chaichana
-//Date: 2026-11-19
-//A composable class to display the actual QR code itself.
+/**
+ * @author:: Sorachat Chaichana
+ * Date: 2026-11-19
+ * A composable class that calls QRCodeUtils in order to generate the QR code, then displays it.
+ */
 
 @Composable
 fun CampsiteQRCode(campsiteId: String) {

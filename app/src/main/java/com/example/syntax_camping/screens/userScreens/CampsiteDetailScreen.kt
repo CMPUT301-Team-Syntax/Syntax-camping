@@ -56,6 +56,7 @@ import com.example.syntax_camping.screens.Rating
 import com.example.syntax_camping.screens.ownerScreens.openInGoogleMaps
 import com.example.syntax_camping.screens.tabs.CustomBottomBar
 import com.example.syntax_camping.screens.tabs.TopBar
+import com.example.syntax_camping.screens.tabs.AdminBottomBar
 
 @Composable
 fun CampsiteDetailsScreen(
@@ -86,11 +87,13 @@ fun CampsiteDetailsScreen(
     var showRatingInput by remember { mutableStateOf(false) }
     var showThankYouMessage by remember { mutableStateOf(false) }
     var showRatingPopup by remember { mutableStateOf(false) }
-    var showDeleteReviewDialog by remember { mutableStateOf(false) }
     var userReviewString by remember { mutableStateOf("") }
     var userReviewTextString by remember { mutableStateOf("") }
     var ratingError by remember { mutableStateOf("") }
     val reviewDateFormat = remember { java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault()) }
+    //Keeps track of which review is selected for deletion.
+    var selectedReview by remember { mutableStateOf<Review?>(null) }
+    val isAdmin = userViewModel.isAdminMode
 
     // CHANGED: reviews are shown as a list; this counter makes the list rebuild after a submit / edit / delete
     var reviewsVersion by remember { mutableIntStateOf(0) }
@@ -132,11 +135,18 @@ fun CampsiteDetailsScreen(
             TopBar(navController)
         },
         bottomBar = {
-            CustomBottomBar(
-                navController = navController,
-                currentRoute = "CampsiteDetails",
-                backgroundColor = Color(0xFF3E6B68)
-            )
+            if (userViewModel.isAdminMode) {
+                AdminBottomBar(
+                    navController = navController,
+                    currentRoute = "adminBrowseCampsites"
+                )
+            } else {
+                CustomBottomBar(
+                    navController = navController,
+                    currentRoute = "CampsiteDetails",
+                    backgroundColor = Color(0xFF3E6B68)
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -642,24 +652,31 @@ fun CampsiteDetailsScreen(
                                         modifier = Modifier.testTag("reviewText_${r.userId}")
                                     )
                                 }
-                                if (isMine && !showRatingInput) {
+                                if ((isMine || isAdmin) && !showRatingInput) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.End
                                     ) {
+                                        //Only the author can edit their review.
+                                        if (isMine) {
+                                            TextButton(
+                                                onClick = {
+                                                    ratingError = ""
+                                                    userReviewString = r.rating.toString()
+                                                    userReviewTextString = r.reviewText
+                                                    showRatingInput = true
+                                                },
+                                                modifier = Modifier.testTag("editRatingPrompt")
+                                            ) {
+                                                Text("Edit", color = Color(0xFF3E6B68))
+                                            }
+                                        }
+
+                                        //Both administrators and the author can delete the review.
                                         TextButton(
                                             onClick = {
-                                                ratingError = ""
-                                                userReviewString = r.rating.toString()
-                                                userReviewTextString = r.reviewText
-                                                showRatingInput = true
+                                                selectedReview = r
                                             },
-                                            modifier = Modifier.testTag("editRatingPrompt")
-                                        ) {
-                                            Text("Edit", color = Color(0xFF3E6B68))
-                                        }
-                                        TextButton(
-                                            onClick = { showDeleteReviewDialog = true },
                                             modifier = Modifier.testTag("deleteReviewButton")
                                         ) {
                                             Text("Delete", color = Color(0xFFA13F3F))
@@ -712,31 +729,61 @@ fun CampsiteDetailsScreen(
             )
         }
 
-        // Delete review confirmation
-        if (showDeleteReviewDialog) {
+// Delete review confirmation
+        selectedReview?.let { review ->
+            val isMine = review.userId == userViewModel.deviceId
+
             AlertDialog(
-                onDismissRequest = { showDeleteReviewDialog = false },
+                onDismissRequest = {
+                    selectedReview = null
+                },
                 modifier = Modifier.testTag("deleteReviewDialog"),
-                title = { Text(text = "Delete your review?") },
-                text = { Text(text = "This removes your rating and review from this campsite.") },
+                title = {
+                    Text(
+                        if (isMine) "Delete your review?"
+                        else "Delete this review?"
+                    )
+                },
+                text = {
+                    Text(
+                        if (isMine)
+                            "This removes your rating and review from this campsite."
+                        else
+                            "Are you sure you want to remove ${review.reviewerName}'s review?"
+                    )
+                },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            campsite.removeRating(userViewModel.deviceId)
+                            //Remove the selected user's review.
+                            campsite.removeRating(review.userId)
+
+                            //Refresh the displayed rating and reviews.
                             displayedRating = campsite.rating
                             displayedRaters = campsite.raters
                             reviewsVersion++
-                            showThankYouMessage = false
-                            showDeleteReviewDialog = false
+
+                            if (isMine) {
+                                showThankYouMessage = false
+                            }
+
+                            //Reset the selected review.
+                            selectedReview = null
                         },
                         modifier = Modifier.testTag("confirmDeleteReviewButton")
                     ) {
-                        Text("Delete", color = Color(0xFFA13F3F), fontWeight = FontWeight.Bold)
+                        Text(
+                            "Delete",
+                            color = Color(0xFFA13F3F),
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 },
                 dismissButton = {
                     TextButton(
-                        onClick = { showDeleteReviewDialog = false },
+                        onClick = {
+                            selectedReview = null
+                        },
                         modifier = Modifier.testTag("cancelDeleteReviewButton")
                     ) {
                         Text("Cancel")

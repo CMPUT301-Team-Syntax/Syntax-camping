@@ -160,4 +160,11 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    /**
+     * Clears all notifications belonging to the current user.
+     */
+    fun clearNotifications() {
+        notificationInbox.clearNotifications()
+    }
 }
