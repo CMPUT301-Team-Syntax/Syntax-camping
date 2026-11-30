@@ -1,3 +1,5 @@
+/* Lists user profiles and opens the selected profile for administrators. */
+
 package com.example.syntax_camping.screens.adminScreens
 
 import androidx.compose.foundation.background

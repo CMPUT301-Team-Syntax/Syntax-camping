@@ -1,3 +1,5 @@
+/* Lists campsites for administrators and provides an entry point to campsite notification logs. */
+
 package com.example.syntax_camping.screens.adminScreens
 
 import androidx.compose.foundation.layout.Box

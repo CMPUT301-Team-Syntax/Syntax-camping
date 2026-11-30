@@ -1,3 +1,5 @@
+/* Lets lottery winners select dates, review policies, and confirm a reservation. */
+
 package com.example.syntax_camping.UserScreens
 
 import android.content.Context

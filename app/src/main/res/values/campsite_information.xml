@@ -1,3 +1,4 @@
+<!-- Labels and sample text for campsite rules and cancellation policies. -->
 <resources>
     <string name="campsite_rules_link">🏕️ Campsite Rules</string>
     <string name="cancellation_policy_link">📜 Cancellation policy</string>

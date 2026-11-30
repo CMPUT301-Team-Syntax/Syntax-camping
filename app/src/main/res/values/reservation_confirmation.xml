@@ -1,3 +1,4 @@
+<!-- Labels and messages for acknowledging policies and confirming a reservation. -->
 <resources>
     <string name="reservation_rules_heading">Rules and policies</string>
     <string name="reservation_rules_acknowledge">I have read the campsite rules and cancellation policy.</string>

@@ -1,3 +1,5 @@
+/* Displays a dismissible in-app notification over the current screen. */
+
 package com.example.syntax_camping.screens
 
 import androidx.compose.foundation.layout.Box

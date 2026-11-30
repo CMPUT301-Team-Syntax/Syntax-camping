@@ -1,3 +1,5 @@
+/* Shows the entrant's notification inbox and clears its unread indicator on entry. */
+
 package com.example.syntax_camping.screens.userScreens
 
 import androidx.compose.foundation.clickable

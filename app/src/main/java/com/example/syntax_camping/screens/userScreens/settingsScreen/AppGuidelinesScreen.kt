@@ -1,3 +1,5 @@
+/* Presents the app policy and community guidelines from Settings. */
+
 package com.example.syntax_camping.UserScreens
 
 import androidx.compose.foundation.Canvas
