@@ -26,7 +26,7 @@ import com.example.syntax_camping.dataClasses.Review
 import com.google.firebase.firestore.SetOptions
 
 // class Database
-// author: Andrew
+// authora: Andrew, Luke, Sora
 // a class used to handle all database data requests
 
 // NOTE: we must use callbacks as firebase calls are asynchronous

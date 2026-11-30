@@ -20,6 +20,11 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
+/*
+* THis file handles all FSM notification pushing, as well as helps track/save/ get notification preferences, and only runs if opted in for notifications. IT
+* also helps with unique FCM token generation to allow for message recieval for the app
+ */
+
 class AppFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
