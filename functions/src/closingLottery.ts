@@ -1,6 +1,9 @@
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import { getFirestore } from "firebase-admin/firestore";
-
+/*
+* This ts script handles behavior for closing a lottery
+@author Luke
+*/
 const db = getFirestore();
 export const closeLotteryBooking = onTaskDispatched(
     async (event) => {

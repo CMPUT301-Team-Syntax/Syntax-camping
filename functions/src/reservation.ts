@@ -4,7 +4,10 @@ import * as logger from "firebase-functions/logger";
 import {getFirestore} from "firebase-admin/firestore";
 
 const db = getFirestore();
-
+/*
+* handles the changing of reservation statuses based on when someones stay actually is
+* @author Luke
+*/
 // Adjust to your campsite/app timezone (e.g., "America/Edmonton")
 const APP_TIME_ZONE = "America/Edmonton";
 
