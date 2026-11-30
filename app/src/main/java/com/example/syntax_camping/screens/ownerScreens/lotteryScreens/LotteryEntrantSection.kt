@@ -28,42 +28,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.syntax_camping.Database
+import com.example.syntax_camping.UserViewModel
+import com.example.syntax_camping.dataClasses.EntrantData
 import com.example.syntax_camping.dataClasses.Lottery
 import com.example.syntax_camping.dataClasses.LotteryEntry
 import com.example.syntax_camping.dataClasses.lotteryRepository
 import com.example.syntax_camping.screens.ownerScreens.lotteryScreens.lotteryList.LotteryJoinState
 import com.example.syntax_camping.screens.ownerScreens.lotteryScreens.lotteryList.lotteryJoinState
 import com.google.firebase.Timestamp
-import com.example.syntax_camping.UserViewModel
-import com.example.syntax_camping.dataClasses.EntrantData
 
-/**
- * Entrant's join / leave section on the lottery screen.
- *
- * The button text and behaviour follow the lottery status: enter the lottery, join the waitlist,
- * or "Lottery ended". Joining checks capacity, and the user's own list of entered lotteries is kept in
- * sync.
- *
- * Test tags: `lotteryActionLoading`, `leaveLotteryButton`, `joinLotteryButton`,
- * `lotteryStatusPopup`, `lotteryStatusPopupOk`.
- *
- * @param lottery the lottery to join or leave
- * @param userId the signed-in user's id
- * @param userViewModel used to update the user's own record, may be null
- * @param onChanged called after a successful join or leave so the screen can refresh counts
- * @author Uchenna Ibeziako
- */
 @Composable
 fun LotteryEntrantSection(
     lottery: Lottery,
     userId: String,
-    userViewModel: UserViewModel? = null,   // CHANGED: so the user's own record can be updated
-    onChanged: () -> Unit = {}              // CHANGED: lets the screen refresh its counts
+    userViewModel: UserViewModel? = null,
+    onChanged: () -> Unit = {}
 ) {
     val db = remember { Database() }
     val repo = remember { lotteryRepository() }
+    val effectiveUserId = remember(userId, userViewModel) {
+        userViewModel?.deviceId?.takeIf { it.isNotBlank() } ?: userId
+    }
 
-    var hasJoined by remember { mutableStateOf(false) }
+    var hasJoinedEntry by remember { mutableStateOf(false) }
+    var hasJoinedWaitlist by remember { mutableStateOf(false) }
     var isActionLoading by remember { mutableStateOf(false) }
     var popupMessage by remember { mutableStateOf<String?>(null) }
     var entryCount by remember { mutableIntStateOf(0) }
@@ -71,41 +59,56 @@ fun LotteryEntrantSection(
 
     fun refreshStatus() {
         val id = lottery.lotteryId
-        if (id.isNotBlank()) {
-            db.hasUserJoinedLottery(id, userId) { joined ->
-                hasJoined = joined
+        if (id.isNotBlank() && effectiveUserId.isNotBlank()) {
+            db.hasUserJoinedLottery(id, effectiveUserId) { joined ->
+                hasJoinedEntry = joined
             }
             repo.getEntries(id) { entries ->
                 entryCount = entries.size
+                if (entries.any { it.userId == effectiveUserId }) {
+                    hasJoinedEntry = true
+                }
             }
             repo.getWaitlist(id) { waitlist ->
                 waitlistCount = waitlist.size
+                hasJoinedWaitlist = waitlist.any { it.userID == effectiveUserId }
             }
         }
     }
 
-    // CHANGED: keeps the user's own list of entered lotteries in sync (the campsite screen used to do this)
     fun syncUserEntry(joined: Boolean) {
         val vm = userViewModel ?: return
         val u = vm.currentUser ?: return
+        val targetId = vm.deviceId.ifBlank { effectiveUserId }
+        if (targetId.isBlank()) return
         val old = u.entrantData ?: EntrantData()
         val ids = if (joined) {
             (old.lotteryEntryIds + lottery.lotteryId).distinct()
         } else {
             old.lotteryEntryIds - lottery.lotteryId
         }
-        db.updateUser(userId, u.copy(entrantData = old.copy(lotteryEntryIds = ids.toMutableList()))) {
+        db.updateUser(targetId, u.copy(entrantData = old.copy(lotteryEntryIds = ids.toMutableList()))) {
             vm.refreshCurrentUser()
         }
     }
 
-    LaunchedEffect(lottery.lotteryId, userId) {
+    LaunchedEffect(lottery.lotteryId, effectiveUserId) {
         refreshStatus()
     }
 
+    val nowMillis = System.currentTimeMillis()
     val joinState = lotteryJoinState(lottery.status)
-    val currentActiveCount = if (joinState == LotteryJoinState.CAN_JOIN_WAITLIST) waitlistCount else entryCount
-    val isAtCapacity = lottery.capacity != null && currentActiveCount >= lottery.capacity!!
+    val isLotteryFull = lottery.capacity != null && entryCount >= lottery.capacity!!
+    val isPastCutoffTime = (lottery.endTimeLottery > 0L && nowMillis >= lottery.endTimeLottery) ||
+            (lottery.endTimeBooking > 0L && nowMillis >= lottery.endTimeBooking)
+
+    val isCompletelyClosed = joinState == LotteryJoinState.ENDED ||
+            (lottery.endTimeBooking > 0L && nowMillis >= lottery.endTimeBooking && lottery.status.equals("ended", ignoreCase = true))
+
+    val shouldUseWaitlist = !isCompletelyClosed &&
+            (joinState == LotteryJoinState.CAN_JOIN_WAITLIST || isLotteryFull || isPastCutoffTime)
+
+    val isUserInActiveSlot = if (shouldUseWaitlist) hasJoinedWaitlist else hasJoinedEntry
 
     Column(
         modifier = Modifier
@@ -113,8 +116,8 @@ fun LotteryEntrantSection(
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        when (joinState) {
-            LotteryJoinState.ENDED -> {
+        when {
+            isCompletelyClosed -> {
                 Text(
                     text = "Lottery ended",
                     color = Color(0xFFA13F3F),
@@ -122,30 +125,46 @@ fun LotteryEntrantSection(
                     fontSize = 16.sp
                 )
             }
-            LotteryJoinState.CAN_ENTER_LOTTERY, LotteryJoinState.CAN_JOIN_WAITLIST -> {
+            joinState == LotteryJoinState.CAN_ENTER_LOTTERY ||
+                    joinState == LotteryJoinState.CAN_JOIN_WAITLIST ||
+                    shouldUseWaitlist -> {
                 if (isActionLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier
                             .size(36.dp)
                             .testTag("lotteryActionLoading")
                     )
-                } else if (hasJoined) {
+                } else if (isUserInActiveSlot) {
                     Button(
                         onClick = {
+                            if (effectiveUserId.isBlank()) return@Button
                             isActionLoading = true
-                            db.removeLotteryEntry(
-                                lottery.lotteryId,
-                                LotteryEntry(userId = userId, joined = Timestamp.now())
-                            ) { success ->
-                                isActionLoading = false
-                                if (success) {
-                                    hasJoined = false
-                                    popupMessage = "Leave Successful"
-                                    refreshStatus()
-                                    syncUserEntry(false)   // CHANGED
-                                    onChanged()            // CHANGED
-                                } else {
-                                    popupMessage = "Unable to leave lottery."
+                            val entry = LotteryEntry(userId = effectiveUserId, joined = Timestamp.now())
+                            if (shouldUseWaitlist) {
+                                repo.removeFromWaitlist(lottery.lotteryId, effectiveUserId) { success ->
+                                    isActionLoading = false
+                                    if (success) {
+                                        hasJoinedWaitlist = false
+                                        popupMessage = "Leave Successful"
+                                        refreshStatus()
+                                        syncUserEntry(false)
+                                        onChanged()
+                                    } else {
+                                        popupMessage = "Unable to leave waitlist."
+                                    }
+                                }
+                            } else {
+                                db.removeLotteryEntry(lottery.lotteryId, entry) { success ->
+                                    isActionLoading = false
+                                    if (success) {
+                                        hasJoinedEntry = false
+                                        popupMessage = "Leave Successful"
+                                        refreshStatus()
+                                        syncUserEntry(false)
+                                        onChanged()
+                                    } else {
+                                        popupMessage = "Unable to leave lottery."
+                                    }
                                 }
                             }
                         },
@@ -156,7 +175,7 @@ fun LotteryEntrantSection(
                         shape = MaterialTheme.shapes.small
                     ) {
                         Text(
-                            text = if (joinState == LotteryJoinState.CAN_JOIN_WAITLIST) "Leave Waitlist" else "Leave Lottery",
+                            text = if (shouldUseWaitlist) "Leave Waitlist" else "Leave Lottery",
                             color = Color.Black,
                             fontWeight = FontWeight.Bold
                         )
@@ -164,29 +183,39 @@ fun LotteryEntrantSection(
                 } else {
                     Button(
                         onClick = {
-                            if (isAtCapacity) {
-                                popupMessage = "Lottery is at full capacity"
-                                return@Button
-                            }
+                            if (effectiveUserId.isBlank()) return@Button
                             isActionLoading = true
-                            db.addLotteryEntry(
-                                lottery.lotteryId,
-                                LotteryEntry(userId = userId, joined = Timestamp.now())
-                            ) { success ->
-                                isActionLoading = false
-                                if (success) {
-                                    hasJoined = true
-                                    popupMessage = "Join Successful"
-                                    refreshStatus()
-                                    syncUserEntry(true)    // CHANGED
-                                    onChanged()            // CHANGED
-                                } else {
-                                    popupMessage = "Lottery is at full capacity"
-                                    refreshStatus()
+                            val entry = LotteryEntry(userId = effectiveUserId, joined = Timestamp.now())
+                            if (shouldUseWaitlist) {
+                                repo.addToWaitlist(lottery.lotteryId, entry) { success ->
+                                    isActionLoading = false
+                                    if (success) {
+                                        hasJoinedWaitlist = true
+                                        popupMessage = "Joined Waitlist"
+                                        refreshStatus()
+                                        syncUserEntry(true)
+                                        onChanged()
+                                    } else {
+                                        popupMessage = "Unable to join waitlist."
+                                        refreshStatus()
+                                    }
+                                }
+                            } else {
+                                db.addLotteryEntry(lottery.lotteryId, entry) { success ->
+                                    isActionLoading = false
+                                    if (success) {
+                                        hasJoinedEntry = true
+                                        popupMessage = "Join Successful"
+                                        refreshStatus()
+                                        syncUserEntry(true)
+                                        onChanged()
+                                    } else {
+                                        popupMessage = "Lottery is at full capacity"
+                                        refreshStatus()
+                                    }
                                 }
                             }
                         },
-                        enabled = !isAtCapacity,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("joinLotteryButton"),
@@ -194,18 +223,14 @@ fun LotteryEntrantSection(
                         shape = MaterialTheme.shapes.small
                     ) {
                         Text(
-                            text = when {
-                                isAtCapacity -> "Lottery Full"
-                                joinState == LotteryJoinState.CAN_JOIN_WAITLIST -> "Click to join waitlist!!"
-                                else -> "Click to enter lottery!!"
-                            },
+                            text = if (shouldUseWaitlist) "Click to join waitlist!!" else "Click to enter lottery!!",
                             color = Color.Black,
                             fontWeight = FontWeight.Medium
                         )
                     }
                 }
             }
-            LotteryJoinState.NONE -> {}
+            else -> {}
         }
 
         Spacer(modifier = Modifier.height(8.dp))
